@@ -1,0 +1,7 @@
+<div class="page-head"><div><h1>📢 Announcements</h1><p class="muted">News and updates from GreenMind AI.</p></div></div>
+{% for a in announcements %}
+  <div class="card"><span class="badge {% if a.level == 'success' %}good{% elif a.level == 'warning' %}warn{% endif %}">{{ a.get_level_display }}</span>
+    <h2 style="margin-top:.5rem">{{ a.title }}</h2><p class="muted small">{{ a.created_at|date:"d M Y" }}</p><p class="pre">{{ a.body }}</p></div>
+{% empty %}
+  <div class="card empty"><div class="icon">📭</div><p>No announcements right now.</p></div>
+{% endfor %}

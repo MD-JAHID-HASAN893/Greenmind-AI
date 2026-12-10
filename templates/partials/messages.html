@@ -1,0 +1,6 @@
+{% if not AI_CONFIGURED and user.is_authenticated %}
+  <div class="alert warning">⚠️ AI features are not configured yet. Set the <code>GEMINI_API_KEY</code> environment variable to enable plant identification, disease checks and chat.</div>
+{% endif %}
+{% for message in messages %}
+  <div class="alert {{ message.tags }}">{{ message }}</div>
+{% endfor %}

@@ -1,0 +1,9 @@
+{% extends "base.html" %}
+{% block title %}{% if instance %}Edit reminder{% else %}New reminder{% endif %}{% endblock %}
+{% block content %}
+<p><a href="{% url 'reminders:list' %}">← Reminders</a></p>
+<div class="card" style="max-width:600px">
+  <h1>{% if instance %}Edit reminder{% else %}New reminder{% endif %}</h1>
+  <form method="post" class="form">{% csrf_token %}{{ form }}<button class="btn">Save reminder</button></form>
+</div>
+{% endblock %}

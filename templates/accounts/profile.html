@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% block title %}Profile{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1>👤 {{ user.get_full_name|default:user.username }}</h1><p class="muted">@{{ user.username }} · joined {{ user.date_joined|date:"M Y" }}</p></div></div>
+<div class="grid grid-4" style="margin-bottom:1rem">
+  <div class="card stat"><div class="num">{{ stats.identifications }}</div><div class="muted small">Plants identified</div></div>
+  <div class="card stat"><div class="num">{{ stats.scans }}</div><div class="muted small">Health scans</div></div>
+  <div class="card stat"><div class="num">{{ stats.reports }}</div><div class="muted small">Care reports</div></div>
+  <div class="card stat"><div class="num">{{ stats.chats }}</div><div class="muted small">Questions asked</div></div>
+</div>
+<div class="grid grid-2">
+  <div class="card">
+    <h2>Edit profile</h2>
+    <form method="post" class="form">{% csrf_token %}
+      {{ user_form }}
+      {{ profile_form }}
+      <button class="btn">Save changes</button>
+    </form>
+  </div>
+  <div class="card stack">
+    <h2>Account</h2>
+    <a class="btn btn-ghost btn-block" href="{% url 'accounts:password' %}">🔑 Change password</a>
+    <a class="btn btn-ghost btn-block" href="{% url 'support:tickets' %}">🛟 Help &amp; support</a>
+    <a class="btn btn-ghost btn-block" href="{% url 'core:about' %}">ℹ️ About GreenMind AI</a>
+    <form method="post" action="{% url 'accounts:logout' %}">{% csrf_token %}<button class="btn btn-outline btn-block">Log out</button></form>
+    <a class="btn btn-danger btn-block" href="{% url 'accounts:delete' %}">Delete my account</a>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,65 @@
+{% extends "base.html" %}
+{% load humanize %}
+{% block title %}Home{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1>Hello, {{ user.first_name|default:user.username }} 👋</h1>
+    <p class="muted">What would you like to do for your plants today?</p>
+  </div>
+  <button id="enable-notifications" class="btn btn-ghost btn-sm" hidden>🔔 Enable reminder notifications</button>
+</div>
+
+{% if announcement %}
+  <div class="alert {{ announcement.level }}"><strong>📢 {{ announcement.title }}</strong><br>{{ announcement.body|truncatewords:40 }} <a href="{% url 'support:announcements' %}">More</a></div>
+{% endif %}
+
+{% if due_reminders %}
+<div class="card" style="border-color:var(--warn)">
+  <h2>⏰ Due now</h2>
+  <ul class="list">
+    {% for r in due_reminders %}
+    <li class="row"><span>{{ r.icon }} <strong>{{ r.title }}</strong> · {{ r.plant_name }} <span class="muted small">({{ r.scheduled_at|naturaltime }})</span></span><span class="spacer"></span>
+      <form method="post" action="{% url 'reminders:complete' r.pk %}" class="inline">{% csrf_token %}<input type="hidden" name="next" value="{{ request.path }}"><button class="btn btn-sm">Done</button></form>
+    </li>
+    {% endfor %}
+  </ul>
+</div>
+{% endif %}
+
+<div class="grid grid-4" style="margin:1rem 0">
+  <a class="card feature" href="{% url 'plants:identify' %}"><div class="icon">📷</div><h3>Identify plant</h3><p class="muted small">Name from a photo</p></a>
+  <a class="card feature" href="{% url 'plants:disease' %}"><div class="icon">🩺</div><h3>Disease check</h3><p class="muted small">Spot problems early</p></a>
+  <a class="card feature" href="{% url 'plants:report_new' %}"><div class="icon">📋</div><h3>Care report</h3><p class="muted small">Full care plan</p></a>
+  <a class="card feature" href="{% url 'chatbot:chat' %}"><div class="icon">💬</div><h3>Ask AI</h3><p class="muted small">Gardening help</p></a>
+</div>
+
+<div class="grid grid-4">
+  <div class="card stat"><div class="num">{{ counts.plants }}</div><div class="muted small">Plants identified</div></div>
+  <div class="card stat"><div class="num">{{ counts.scans }}</div><div class="muted small">Health scans</div></div>
+  <div class="card stat"><div class="num">{{ counts.reports }}</div><div class="muted small">Care reports</div></div>
+  <div class="card stat"><div class="num">{{ counts.reminders }}</div><div class="muted small">Active reminders</div></div>
+</div>
+
+<div class="page-head" style="margin-top:1.75rem"><h2>🌱 Recent plants</h2><a href="{% url 'plants:history' %}">See all</a></div>
+{% if recent_plants %}
+  <div class="grid grid-3">{% for obj in recent_plants %}{% include "partials/tile.html" %}{% endfor %}</div>
+{% else %}
+  <div class="card empty"><div class="icon">🪴</div><p>No plants yet. Identify your first plant!</p><a class="btn" href="{% url 'plants:identify' %}">Identify a plant</a></div>
+{% endif %}
+
+<div class="grid grid-2" style="margin-top:1.5rem">
+  <div class="card">
+    <h2>🩺 Recent health scans</h2>
+    {% if recent_scans %}<ul class="list">{% for s in recent_scans %}
+      <li class="row"><a href="{{ s.get_absolute_url }}">{{ s.disease_name }}</a><span class="spacer"></span><span class="badge {% if s.is_healthy %}good{% else %}warn{% endif %}">{% if s.is_healthy %}Healthy{% else %}Check{% endif %}</span></li>
+    {% endfor %}</ul>{% else %}<p class="muted">No scans yet.</p>{% endif %}
+  </div>
+  <div class="card">
+    <h2>⏰ Coming up</h2>
+    {% if next_reminders %}<ul class="list">{% for r in next_reminders %}
+      <li>{{ r.icon }} {{ r.title }} · {{ r.plant_name }}<br><span class="muted small">{{ r.scheduled_at|date:"D, d M · g:i A" }}</span></li>
+    {% endfor %}</ul>{% else %}<p class="muted">No upcoming reminders. <a href="{% url 'reminders:new' %}">Add one</a></p>{% endif %}
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block title %}New care report{% endblock %}
+{% block content %}
+<p><a href="{% url 'plants:report_list' %}">← Care reports</a></p>
+<div class="page-head"><div><h1>📋 New plant care report</h1><p class="muted">Get a complete care plan with a health score, ideal conditions and a care schedule.</p></div></div>
+<div class="card" style="max-width:640px">
+  <form method="post" enctype="multipart/form-data" class="form" data-loading="Writing your care report… this can take up to a minute.">{% csrf_token %}
+    {{ form.non_field_errors }}
+    {% with field=form.photo %}{% include "partials/upload.html" %}{% endwith %}
+    <div style="margin-top:1rem">{{ form.plant_hint.label_tag }}{{ form.plant_hint }}{{ form.plant_hint.errors }}</div>
+    <button class="btn btn-block">Generate report</button>
+  </form>
+</div>
+{% endblock %}

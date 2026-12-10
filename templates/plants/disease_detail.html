@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% block title %}{{ item.disease_name }}{% endblock %}
+{% block content %}
+<p class="no-print"><a href="{% url 'plants:history' %}?tab=scans">← Scans</a></p>
+<div class="grid grid-2">
+  <div>{% if item.image %}<img class="result-img" src="{{ item.image }}" alt="Scanned plant">{% endif %}</div>
+  <div class="card">
+    <span class="badge {% if item.is_healthy %}good{% else %}bad{% endif %}">{% if item.is_healthy %}✅ Healthy{% else %}⚠️ Problem detected{% endif %}</span>
+    <h1 style="margin-top:.6rem">{{ item.disease_name }}</h1>
+    <p class="muted small">Confidence {{ item.confidence|floatformat:0 }}%</p>
+    <div class="meter {% if item.confidence < 50 %}bad{% elif item.confidence < 75 %}warn{% endif %}"><span style="width:{{ item.confidence|floatformat:0 }}%"></span></div>
+    {% if item.description %}<p style="margin-top:1rem" class="pre">{{ item.description }}</p>{% endif %}
+  </div>
+</div>
+<div class="grid grid-3" style="margin-top:1rem">
+  <div class="card"><h2>🔎 Symptoms</h2>{% if item.symptom_list %}<ul class="bullets">{% for s in item.symptom_list %}<li>{{ s }}</li>{% endfor %}</ul>{% else %}<p class="muted">No visible symptoms.</p>{% endif %}</div>
+  <div class="card"><h2>💊 Treatment</h2>{% if item.treatment_list %}<ul class="bullets">{% for s in item.treatment_list %}<li>{{ s }}</li>{% endfor %}</ul>{% else %}<p class="muted">No treatment needed.</p>{% endif %}</div>
+  <div class="card"><h2>🛡️ Prevention</h2>{% if item.prevention_list %}<ul class="bullets">{% for s in item.prevention_list %}<li>{{ s }}</li>{% endfor %}</ul>{% else %}<p class="muted">-</p>{% endif %}</div>
+</div>
+<div class="row no-print" style="margin-top:1rem">
+  <a class="btn" href="{% url 'plants:disease' %}">Scan another</a>
+  {% if not item.is_healthy %}<a class="btn btn-outline" href="{% url 'reminders:new' %}?title=Treatment:+{{ item.disease_name|urlencode }}">⏰ Treatment reminder</a>{% endif %}
+  <span class="spacer"></span>
+  <form method="post" action="{% url 'plants:delete' 'scan' item.pk %}" data-confirm="Delete this scan?">{% csrf_token %}<input type="hidden" name="next" value="{% url 'plants:history' %}?tab=scans"><button class="btn btn-ghost btn-sm">🗑 Delete</button></form>
+</div>
+<p class="muted small" style="margin-top:1rem">This is a visual AI check, not a laboratory diagnosis. For serious problems, ask a local plant expert.</p>
+{% endblock %}

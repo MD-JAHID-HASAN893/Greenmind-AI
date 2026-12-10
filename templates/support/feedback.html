@@ -1,0 +1,9 @@
+{% extends "base.html" %}
+{% block title %}Feedback{% endblock %}
+{% block content %}
+<div class="card" style="max-width:640px">
+  <h1>⭐ Send feedback</h1>
+  <p class="muted">Tell us what you like, what's broken, or what you'd like to see next.</p>
+  <form method="post" class="form">{% csrf_token %}{{ form }}<button class="btn">Send feedback</button></form>
+</div>
+{% endblock %}

@@ -1,0 +1,74 @@
+{% load static %}<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}{{ SITE_NAME }}{% endblock %} · {{ SITE_NAME }}</title>
+  <meta name="description" content="GreenMind AI: identify plants, detect diseases and get personalized plant-care advice with AI.">
+  <meta name="theme-color" content="#2e7d32">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🌿</text></svg>">
+  <link rel="stylesheet" href="{% static 'css/app.css' %}">
+  {% block head %}{% endblock %}
+</head>
+<body {% if user.is_authenticated %}data-due-url="{% url 'reminders:due_json' %}"{% endif %}>
+{% with url_name=request.resolver_match.url_name ns=request.resolver_match.namespace %}
+{% if user.is_authenticated %}
+<div class="layout">
+  <aside class="sidebar">
+    <a class="brand" href="{% url 'core:dashboard' %}"><span class="logo">🌿</span> GreenMind AI</a>
+    <nav class="nav">
+      <a href="{% url 'core:dashboard' %}" class="{% if url_name == 'dashboard' %}active{% endif %}">🏠 Home</a>
+      <a href="{% url 'plants:identify' %}" class="{% if url_name == 'identify' or url_name == 'identification_detail' %}active{% endif %}">📷 Identify plant</a>
+      <a href="{% url 'plants:disease' %}" class="{% if url_name == 'disease' or url_name == 'disease_detail' %}active{% endif %}">🩺 Disease check</a>
+      <a href="{% url 'plants:report_list' %}" class="{% if 'report' in url_name %}active{% endif %}">📋 Care reports</a>
+      <a href="{% url 'chatbot:chat' %}" class="{% if ns == 'chatbot' %}active{% endif %}">💬 AI chat</a>
+      <a href="{% url 'reminders:list' %}" class="{% if ns == 'reminders' %}active{% endif %}">⏰ Reminders</a>
+      <a href="{% url 'nursery:nearby' %}" class="{% if ns == 'nursery' %}active{% endif %}">🗺️ Nearby nurseries</a>
+      <a href="{% url 'plants:history' %}" class="{% if url_name == 'history' %}active{% endif %}">🕘 History</a>
+      <div class="section">Account</div>
+      <a href="{% url 'accounts:profile' %}" class="{% if ns == 'accounts' %}active{% endif %}">👤 Profile</a>
+      <a href="{% url 'support:announcements' %}" class="{% if url_name == 'announcements' %}active{% endif %}">📢 Announcements</a>
+      <a href="{% url 'support:feedback' %}" class="{% if url_name == 'feedback' %}active{% endif %}">⭐ Feedback</a>
+      <a href="{% url 'support:tickets' %}" class="{% if 'ticket' in url_name %}active{% endif %}">🛟 Help &amp; support</a>
+      {% if user.is_staff %}<a href="{% url 'admin:index' %}">🛠️ Admin panel</a>{% endif %}
+      <form method="post" action="{% url 'accounts:logout' %}">{% csrf_token %}
+        <button class="btn btn-ghost btn-block" style="margin-top:1rem">Log out</button>
+      </form>
+    </nav>
+  </aside>
+  <header class="topbar">
+    <a class="brand" href="{% url 'core:dashboard' %}"><span class="logo">🌿</span> GreenMind AI</a>
+    <a href="{% url 'accounts:profile' %}" class="btn btn-ghost btn-sm">👤</a>
+  </header>
+  <main class="main">
+    {% include "partials/messages.html" %}
+    {% block content %}{% endblock %}
+  </main>
+  <nav class="bottom-nav">
+    <a href="{% url 'core:dashboard' %}" class="{% if url_name == 'dashboard' %}active{% endif %}"><span>🏠</span>Home</a>
+    <a href="{% url 'plants:identify' %}" class="{% if url_name == 'identify' %}active{% endif %}"><span>📷</span>Identify</a>
+    <a href="{% url 'plants:disease' %}" class="{% if url_name == 'disease' %}active{% endif %}"><span>🩺</span>Disease</a>
+    <a href="{% url 'chatbot:chat' %}" class="{% if ns == 'chatbot' %}active{% endif %}"><span>💬</span>Chat</a>
+    <a href="{% url 'reminders:list' %}" class="{% if ns == 'reminders' %}active{% endif %}"><span>⏰</span>Reminders</a>
+  </nav>
+</div>
+{% else %}
+<header class="public-top">
+  <a class="brand" href="{% url 'core:home' %}" style="margin:0"><span class="logo">🌿</span> GreenMind AI</a>
+  <div class="row">
+    <a href="{% url 'accounts:login' %}" class="btn btn-ghost btn-sm">Log in</a>
+    <a href="{% url 'accounts:register' %}" class="btn btn-sm">Sign up</a>
+  </div>
+</header>
+<main class="main" style="margin:0 auto">
+  {% include "partials/messages.html" %}
+  {% block public_content %}{% endblock %}
+  <footer class="site">© {% now "Y" %} GreenMind AI · Built with Django and Google Gemini · <a href="{% url 'core:about' %}">About</a></footer>
+</main>
+{% endif %}
+{% endwith %}
+<div class="loading-overlay" id="loading"><div><div class="spinner"></div><div class="msg">Working…</div></div></div>
+<script src="{% static 'js/app.js' %}"></script>
+{% block scripts %}{% endblock %}
+</body>
+</html>

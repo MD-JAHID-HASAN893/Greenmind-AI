@@ -1,0 +1,7 @@
+<a class="tile" href="{{ obj.get_absolute_url }}">
+  <div class="thumb" {% if obj.image %}style="background-image:url('{{ obj.image }}')"{% endif %}>{% if not obj.image %}🌱{% endif %}</div>
+  <div class="body">
+    <div class="title">{{ title|default:obj }}</div>
+    <div class="muted small">{{ obj.created_at|naturaltime }}</div>
+  </div>
+</a>

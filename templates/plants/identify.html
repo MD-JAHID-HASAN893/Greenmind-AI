@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% block title %}Identify plant{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1>📷 Identify a plant</h1><p class="muted">Upload a clear photo and GreenMind AI will tell you what it is and how to care for it.</p></div></div>
+<div class="grid grid-2">
+  <div class="card">
+    <form method="post" enctype="multipart/form-data" class="form" data-loading="Identifying your plant…">{% csrf_token %}
+      {{ form.non_field_errors }}
+      {% with field=form.photo %}{% include "partials/upload.html" %}{% endwith %}
+      <button class="btn btn-block" style="margin-top:1rem">Identify plant</button>
+    </form>
+  </div>
+  <div class="card">
+    <h2>Tips for best results</h2>
+    <ul class="bullets muted">
+      <li>Fill the frame with one plant.</li>
+      <li>Include leaves, and flowers or fruit if it has them.</li>
+      <li>Use daylight and avoid blur.</li>
+      <li>Plain backgrounds help the AI focus.</li>
+    </ul>
+  </div>
+</div>
+{% if recent %}
+<div class="page-head" style="margin-top:1.5rem"><h2>Recently identified</h2><a href="{% url 'plants:history' %}">See all</a></div>
+<div class="grid grid-4">{% for obj in recent %}{% include "partials/tile.html" %}{% endfor %}</div>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{% block title %}{{ item }}{% endblock %}
+{% block content %}
+<p class="no-print"><a href="{% url 'plants:history' %}">← History</a></p>
+<div class="grid grid-2">
+  <div>{% if item.image %}<img class="result-img" src="{{ item.image }}" alt="{{ item }}">{% endif %}</div>
+  <div class="card">
+    {% if item.identified %}
+      <h1>{{ item.plant_name }}</h1>
+      {% if item.scientific_name %}<p class="muted"><em>{{ item.scientific_name }}</em></p>{% endif %}
+      <div class="row" style="margin:.6rem 0">
+        <span class="badge {% if item.confidence >= 75 %}good{% elif item.confidence >= 50 %}warn{% else %}bad{% endif %}">{{ item.confidence|floatformat:0 }}% confidence</span>
+        <span class="badge {% if item.is_healthy %}good{% else %}warn{% endif %}">{% if item.is_healthy %}Looks healthy{% else %}Possible health issue{% endif %}</span>
+      </div>
+      <div class="meter {% if item.confidence < 50 %}bad{% elif item.confidence < 75 %}warn{% endif %}"><span style="width:{{ item.confidence|floatformat:0 }}%"></span></div>
+    {% else %}
+      <h1>Couldn't identify this plant</h1>
+      <p class="muted">The photo didn't have enough detail for a reliable answer. Try a closer, clearer photo of the leaves.</p>
+    {% endif %}
+    <div class="row no-print" style="margin-top:1rem">
+      <form method="post" action="{% url 'plants:toggle_favorite' item.pk %}" class="inline">{% csrf_token %}<button class="btn btn-ghost btn-sm">{% if item.is_favorite %}★ Favorite{% else %}☆ Add to favorites{% endif %}</button></form>
+      {% if item.identified %}<a class="btn btn-ghost btn-sm" href="{% url 'reminders:new' %}?plant={{ item.plant_name|urlencode }}&title=Water+{{ item.plant_name|urlencode }}">⏰ Add reminder</a>{% endif %}
+      {% if not item.is_healthy %}<a class="btn btn-sm" href="{% url 'plants:disease' %}">🩺 Check disease</a>{% endif %}
+    </div>
+  </div>
+</div>
+{% if item.description %}<div class="card" style="margin-top:1rem"><h2>About this plant</h2><p class="pre">{{ item.description }}</p></div>{% endif %}
+{% if item.care_tips %}<div class="card"><h2>🌿 Care tips</h2><p class="pre">{{ item.care_tips }}</p></div>{% endif %}
+<div class="row no-print" style="margin-top:1rem">
+  <a class="btn" href="{% url 'plants:identify' %}">Identify another</a>
+  <a class="btn btn-outline" href="{% url 'chatbot:chat' %}">Ask AI about it</a>
+  <span class="spacer"></span>
+  <form method="post" action="{% url 'plants:delete' 'identification' item.pk %}" data-confirm="Delete this plant?">{% csrf_token %}<button class="btn btn-ghost btn-sm">🗑 Delete</button></form>
+</div>
+<p class="muted small" style="margin-top:1rem">AI results are based on the photo only and may be wrong.</p>
+{% endblock %}

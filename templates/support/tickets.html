@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% block title %}Help & support{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1>🛟 Help &amp; support</h1><p class="muted">Having a problem? Send us a message and we'll reply here.</p></div></div>
+<div class="grid grid-2">
+  <div class="card">
+    <h2>New request</h2>
+    <form method="post" class="form">{% csrf_token %}{{ form }}<button class="btn">Send</button></form>
+  </div>
+  <div class="card">
+    <h2>My requests</h2>
+    {% if tickets %}<ul class="list">{% for t in tickets %}
+      <li class="row"><a href="{% url 'support:ticket_detail' t.pk %}">{{ t.subject }}</a><span class="spacer"></span>
+        <span class="badge {% if t.status == 'resolved' %}good{% elif t.status == 'in_progress' %}warn{% endif %}">{{ t.get_status_display }}</span></li>
+    {% endfor %}</ul>{% else %}<p class="muted">No requests yet.</p>{% endif %}
+  </div>
+</div>
+<div class="card" style="margin-top:1rem">
+  <h2>Frequently asked questions</h2>
+  <details><summary><strong>Why is the AI result wrong?</strong></summary><p class="muted">The AI only sees your photo. Use a clear, close photo in daylight showing leaves (and flowers if any).</p></details>
+  <details><summary><strong>Are my photos stored?</strong></summary><p class="muted">Only a small thumbnail is saved with your result so you can see it in your history. You can delete any record.</p></details>
+  <details><summary><strong>How do reminders work?</strong></summary><p class="muted">Reminders show on your home page when due. Enable browser notifications to get an alert while GreenMind is open.</p></details>
+</div>
+{% endblock %}

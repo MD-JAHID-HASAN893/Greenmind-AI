@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% block title %}Smart plant care with AI{% endblock %}
+{% block public_content %}
+<section class="hero">
+  <div>
+    <span class="badge good">🌿 AI plant care assistant</span>
+    <h1 style="margin-top:.8rem">Know your plants.<br>Keep them healthy.</h1>
+    <p class="muted" style="font-size:1.1rem">GreenMind AI identifies plants from a photo, spots diseases early, builds personal care plans and answers your gardening questions in Bangla or English.</p>
+    <div class="row" style="margin-top:1.2rem">
+      <a href="{% url 'accounts:register' %}" class="btn">Get started free</a>
+      <a href="{% url 'accounts:login' %}" class="btn btn-outline">I have an account</a>
+    </div>
+  </div>
+  <div class="art">🪴</div>
+</section>
+<section class="grid grid-3">
+  <div class="card"><div class="feature"><div class="icon">📷</div><h3>Plant identification</h3><p class="muted">Snap a photo and get the plant's name, scientific name and care tips.</p></div></div>
+  <div class="card"><div class="feature"><div class="icon">🩺</div><h3>Disease detection</h3><p class="muted">Find visible signs of disease or pests, with safe treatment and prevention advice.</p></div></div>
+  <div class="card"><div class="feature"><div class="icon">📋</div><h3>Care reports</h3><p class="muted">A full report with health score, sunlight, watering, soil and a care schedule.</p></div></div>
+  <div class="card"><div class="feature"><div class="icon">💬</div><h3>AI plant chat</h3><p class="muted">Ask anything about plants and gardening, any time.</p></div></div>
+  <div class="card"><div class="feature"><div class="icon">⏰</div><h3>Care reminders</h3><p class="muted">Never forget watering or fertilizing again.</p></div></div>
+  <div class="card"><div class="feature"><div class="icon">🗺️</div><h3>Nearby nurseries</h3><p class="muted">Find plant shops and garden centres around you on a map.</p></div></div>
+</section>
+{% endblock %}

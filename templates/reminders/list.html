@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% load humanize %}
+{% block title %}Reminders{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><h1>⏰ Care reminders</h1><p class="muted">Watering, fertilizing and treatment, on time.</p></div>
+  <div class="row"><button id="enable-notifications" class="btn btn-ghost btn-sm" hidden>🔔 Enable notifications</button><a class="btn" href="{% url 'reminders:new' %}">+ New reminder</a></div>
+</div>
+{% if due %}
+<div class="card" style="border-color:var(--warn)">
+  <h2>Due now</h2>
+  <ul class="list">{% for r in due %}{% include "reminders/_item.html" %}{% endfor %}</ul>
+</div>
+{% endif %}
+<div class="card">
+  <h2>Upcoming</h2>
+  {% if upcoming %}<ul class="list">{% for r in upcoming %}{% include "reminders/_item.html" %}{% endfor %}</ul>
+  {% else %}<p class="muted">No upcoming reminders.</p>{% endif %}
+</div>
+{% if completed %}
+<div class="card">
+  <h2>Completed</h2>
+  <ul class="list">{% for r in completed %}{% include "reminders/_item.html" %}{% endfor %}</ul>
+</div>
+{% endif %}
+<p class="muted small">Tip: enable notifications to get a browser alert when a reminder is due while GreenMind is open.</p>
+{% endblock %}

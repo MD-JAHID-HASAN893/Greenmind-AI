@@ -1,0 +1,10 @@
+<label class="upload" for="{{ field.id_for_label }}">
+  {{ field }}
+  <div class="placeholder">
+    <div class="icon">📷</div>
+    <strong>Tap to take or choose a photo</strong>
+    <div class="muted small">JPG, PNG or WEBP, up to 8 MB. A clear, close photo of leaves works best.</div>
+  </div>
+  <img class="preview" alt="Selected photo preview">
+</label>
+{{ field.errors }}

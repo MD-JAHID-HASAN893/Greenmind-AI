@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% block title %}Disease check{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1>🩺 Plant disease check</h1><p class="muted">Upload a photo of the affected leaves or stem. GreenMind AI looks for visible signs of disease, pests or stress.</p></div></div>
+<div class="grid grid-2">
+  <div class="card">
+    <form method="post" enctype="multipart/form-data" class="form" data-loading="Checking plant health…">{% csrf_token %}
+      {{ form.non_field_errors }}
+      {% with field=form.photo %}{% include "partials/upload.html" %}{% endwith %}
+      <button class="btn btn-block" style="margin-top:1rem">Check health</button>
+    </form>
+  </div>
+  <div class="card">
+    <h2>What we look for</h2>
+    <ul class="bullets muted">
+      <li>Spots, lesions and discoloration</li>
+      <li>Yellowing, browning, curling or wilting</li>
+      <li>Holes, pests and fungal-looking growth</li>
+      <li>Stem condition and overall vigor</li>
+    </ul>
+    <p class="muted small">This is a visual check, not a lab test.</p>
+  </div>
+</div>
+{% if recent %}
+<div class="page-head" style="margin-top:1.5rem"><h2>Recent scans</h2><a href="{% url 'plants:history' %}?tab=scans">See all</a></div>
+<div class="grid grid-4">{% for obj in recent %}{% include "partials/tile.html" %}{% endfor %}</div>
+{% endif %}
+{% endblock %}

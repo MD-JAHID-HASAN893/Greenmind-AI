@@ -1,0 +1,15 @@
+{% load humanize %}
+<li class="row">
+  <div style="font-size:1.5rem">{{ r.icon }}</div>
+  <div>
+    <strong {% if r.is_completed %}style="text-decoration:line-through"{% endif %}>{{ r.title }}</strong> · {{ r.plant_name }}
+    {% if not r.is_enabled %}<span class="badge">Paused</span>{% endif %}
+    {% if r.repeat != 'none' %}<span class="badge good">{{ r.get_repeat_display }}</span>{% endif %}
+    <br><span class="muted small">{{ r.scheduled_at|date:"D, d M Y · g:i A" }} ({{ r.scheduled_at|naturaltime }})</span>
+    {% if r.description %}<br><span class="small">{{ r.description }}</span>{% endif %}
+  </div>
+  <span class="spacer"></span>
+  {% if not r.is_completed %}<form method="post" action="{% url 'reminders:complete' r.pk %}" class="inline">{% csrf_token %}<button class="btn btn-sm">✓ Done</button></form>{% endif %}
+  <a class="btn btn-ghost btn-sm" href="{% url 'reminders:edit' r.pk %}">Edit</a>
+  <form method="post" action="{% url 'reminders:delete' r.pk %}" class="inline" data-confirm="Delete this reminder?">{% csrf_token %}<button class="btn btn-ghost btn-sm">🗑</button></form>
+</li>

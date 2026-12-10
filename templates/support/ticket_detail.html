@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block title %}{{ ticket.subject }}{% endblock %}
+{% block content %}
+<p><a href="{% url 'support:tickets' %}">← Help &amp; support</a></p>
+<div class="card" style="max-width:720px">
+  <div class="row"><h1 style="margin:0">{{ ticket.subject }}</h1><span class="spacer"></span><span class="badge {% if ticket.status == 'resolved' %}good{% elif ticket.status == 'in_progress' %}warn{% endif %}">{{ ticket.get_status_display }}</span></div>
+  <p class="muted small">Sent {{ ticket.created_at|date:"d M Y, g:i A" }}</p>
+  <p class="pre">{{ ticket.message }}</p>
+  {% if ticket.admin_reply %}
+    <div class="alert success"><strong>Reply from GreenMind team</strong><br><span class="pre">{{ ticket.admin_reply }}</span></div>
+  {% else %}
+    <p class="muted">No reply yet.</p>
+  {% endif %}
+</div>
+{% endblock %}

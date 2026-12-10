@@ -1,0 +1,111 @@
+{% extends "base.html" %}
+{% block title %}Nearby nurseries{% endblock %}
+{% block head %}
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
+{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><h1>🗺️ Nearby nurseries</h1><p class="muted">Plant nurseries and garden centres around you, from OpenStreetMap.</p></div>
+  <div class="row">
+    <select id="radius" class="input" style="width:auto"><option value="3000">3 km</option><option value="5000" selected>5 km</option><option value="10000">10 km</option><option value="20000">20 km</option></select>
+    <button id="locate" class="btn">📍 Use my location</button>
+  </div>
+</div>
+<p id="status" class="muted">Press "Use my location" to search near you.</p>
+<div id="map"></div>
+<div class="card" style="margin-top:1rem"><h2>Results</h2><ul class="list" id="results"><li class="muted">No results yet.</li></ul></div>
+{% endblock %}
+{% block scripts %}
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+<script>
+(function () {
+  const ENDPOINTS = ["https://overpass-api.de/api/interpreter", "https://overpass.private.coffee/api/interpreter"];
+  const map = L.map("map").setView([23.8103, 90.4125], 12); // Dhaka by default
+  L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+    maxZoom: 19, attribution: "&copy; OpenStreetMap contributors",
+  }).addTo(map);
+  const layer = L.layerGroup().addTo(map);
+  const statusEl = document.getElementById("status");
+  const resultsEl = document.getElementById("results");
+
+  function distance(a, b, c, d) {
+    const R = 6371e3, t = Math.PI / 180;
+    const x = Math.sin((c - a) * t / 2) ** 2 + Math.cos(a * t) * Math.cos(c * t) * Math.sin((d - b) * t / 2) ** 2;
+    return 2 * R * Math.asin(Math.sqrt(x));
+  }
+
+  async function query(lat, lon, radius) {
+    const q = `[out:json][timeout:25];(
+      nwr["shop"="garden_centre"](around:${radius},${lat},${lon});
+      nwr["shop"="plants"](around:${radius},${lat},${lon});
+      nwr["landuse"="plant_nursery"](around:${radius},${lat},${lon});
+      nwr["shop"="florist"](around:${radius},${lat},${lon});
+    );out center tags 60;`;
+    for (const url of ENDPOINTS) {
+      try {
+        const res = await fetch(url, { method: "POST", body: "data=" + encodeURIComponent(q), headers: { "Content-Type": "application/x-www-form-urlencoded" } });
+        if (res.ok) return (await res.json()).elements || [];
+      } catch (e) { /* try next */ }
+    }
+    throw new Error("Map service unavailable");
+  }
+
+  async function search(lat, lon) {
+    const radius = +document.getElementById("radius").value;
+    statusEl.textContent = "Searching for nurseries…";
+    layer.clearLayers();
+    L.circleMarker([lat, lon], { radius: 8, color: "#1565c0" }).addTo(layer).bindPopup("You are here");
+    map.setView([lat, lon], radius > 10000 ? 11 : 13);
+    try {
+      const items = (await query(lat, lon, radius)).map((el) => {
+        const la = el.lat ?? el.center?.lat, lo = el.lon ?? el.center?.lon, tg = el.tags || {};
+        return { lat: la, lon: lo, name: tg.name || tg["name:en"] || "Unnamed nursery", type: (tg.shop || tg.landuse || "").replace("_", " "),
+                 phone: tg.phone || tg["contact:phone"] || "", hours: tg.opening_hours || "", dist: distance(lat, lon, la, lo) };
+      }).filter((x) => x.lat && x.lon).sort((a, b) => a.dist - b.dist);
+      resultsEl.innerHTML = "";
+      if (!items.length) {
+        statusEl.textContent = "No nurseries found nearby. Try a bigger radius.";
+        resultsEl.innerHTML = '<li class="muted">No results.</li>';
+        return;
+      }
+      statusEl.textContent = `Found ${items.length} place(s).`;
+      items.forEach((n) => {
+        const km = (n.dist / 1000).toFixed(1);
+        const dir = `https://www.google.com/maps/dir/?api=1&destination=${n.lat},${n.lon}`;
+        const marker = L.marker([n.lat, n.lon]).addTo(layer);
+        const box = document.createElement("div");
+        const strong = document.createElement("strong"); strong.textContent = n.name; box.appendChild(strong);
+        box.appendChild(document.createElement("br"));
+        box.appendChild(document.createTextNode(`${km} km away`));
+        marker.bindPopup(box);
+        const li = document.createElement("li");
+        li.className = "row";
+        const info = document.createElement("div");
+        info.innerHTML = "<strong></strong> <span class='badge'></span><br><span class='muted small'></span>";
+        info.querySelector("strong").textContent = "🌿 " + n.name;
+        info.querySelector(".badge").textContent = n.type || "nursery";
+        info.querySelector(".small").textContent = [km + " km", n.phone, n.hours].filter(Boolean).join(" · ");
+        const sp = document.createElement("span"); sp.className = "spacer";
+        const a = document.createElement("a"); a.className = "btn btn-ghost btn-sm"; a.href = dir; a.target = "_blank"; a.rel = "noopener"; a.textContent = "Directions";
+        li.append(info, sp, a);
+        li.addEventListener("click", (e) => { if (e.target !== a) { map.setView([n.lat, n.lon], 16); marker.openPopup(); } });
+        resultsEl.appendChild(li);
+      });
+    } catch (e) {
+      statusEl.textContent = "Couldn't load nurseries right now. Please try again in a minute.";
+    }
+  }
+
+  document.getElementById("locate").addEventListener("click", () => {
+    if (!navigator.geolocation) { statusEl.textContent = "Your browser doesn't support location."; return; }
+    statusEl.textContent = "Getting your location…";
+    navigator.geolocation.getCurrentPosition(
+      (pos) => search(pos.coords.latitude, pos.coords.longitude),
+      () => { statusEl.textContent = "Location permission denied. Click on the map to search there instead."; },
+      { enableHighAccuracy: true, timeout: 15000 }
+    );
+  });
+  map.on("click", (e) => search(e.latlng.lat, e.latlng.lng));
+})();
+</script>
+{% endblock %}

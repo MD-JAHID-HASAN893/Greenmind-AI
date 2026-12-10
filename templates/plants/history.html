@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% block title %}History{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1>🕘 History</h1><p class="muted">Everything you've identified and scanned.</p></div></div>
+<div class="tabs">
+  <a href="?tab=plants" class="{% if tab == 'plants' %}active{% endif %}">🌱 Plants</a>
+  <a href="?tab=scans" class="{% if tab == 'scans' %}active{% endif %}">🩺 Health scans</a>
+  <a href="?tab=favorites" class="{% if tab == 'favorites' %}active{% endif %}">★ Favorites</a>
+  <a href="{% url 'plants:report_list' %}">📋 Reports</a>
+</div>
+{% if tab != 'favorites' %}
+<form method="get" class="row" style="margin-bottom:1rem"><input type="hidden" name="tab" value="{{ tab }}"><input class="input" style="max-width:340px" name="q" value="{{ q }}" placeholder="Search…"><button class="btn btn-ghost">Search</button></form>
+{% endif %}
+{% if items %}
+  <div class="grid grid-4">{% for obj in items %}{% include "partials/tile.html" %}{% endfor %}</div>
+{% else %}
+  <div class="card empty"><div class="icon">🍃</div><p>Nothing here yet.</p></div>
+{% endif %}
+{% endblock %}
