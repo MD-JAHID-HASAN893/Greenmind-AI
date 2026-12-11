@@ -256,3 +256,31 @@ class NurserySearchTests(TestCase):
             r = self.client.get(reverse("nursery:search"), {"lat": "23.87", "lon": "90.39"})
         self.assertEqual(r.status_code, 502)
         self.assertIn("busy", r.json()["error"])
+
+
+class ReminderTimezoneTests(TestCase):
+    def setUp(self):
+        self.user = User.objects.create_user("tz", "tz@example.com", "S3cure-pass-123")
+        self.client.force_login(self.user)
+
+    def test_time_is_read_in_browser_timezone(self):
+        from datetime import datetime, timezone as dt_tz
+
+        self.client.cookies["tz"] = "Asia/Dhaka"
+        self.client.post(reverse("reminders:new"), {"plant_name": "Rose", "title": "A", "type": "watering",
+                                                    "scheduled_at": "2026-12-12T08:00", "repeat": "none", "is_enabled": "on"})
+        self.client.cookies["tz"] = "Europe/London"
+        self.client.post(reverse("reminders:new"), {"plant_name": "Rose", "title": "B", "type": "watering",
+                                                    "scheduled_at": "2026-12-12T08:00", "repeat": "none", "is_enabled": "on"})
+        a, b = Reminder.objects.get(title="A"), Reminder.objects.get(title="B")
+        self.assertEqual(a.scheduled_at, datetime(2026, 12, 12, 2, 0, tzinfo=dt_tz.utc))
+        self.assertEqual(b.scheduled_at, datetime(2026, 12, 12, 8, 0, tzinfo=dt_tz.utc))
+
+    def test_bad_timezone_cookie_is_ignored(self):
+        self.client.cookies["tz"] = "Not/AZone"
+        self.assertEqual(self.client.get(reverse("reminders:list")).status_code, 200)
+
+    def test_service_worker(self):
+        r = self.client.get("/sw.js")
+        self.assertEqual(r["Content-Type"], "application/javascript")
+        self.assertEqual(r["Service-Worker-Allowed"], "/")

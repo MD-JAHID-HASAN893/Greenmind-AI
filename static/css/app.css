@@ -220,3 +220,10 @@ img.ic { width: 1.15em; height: 1.15em; vertical-align: -0.2em; display: inline-
 .hero .art img { width: min(240px, 60%); height: auto; display: block; margin: 0 auto; filter: drop-shadow(0 10px 18px rgba(27, 94, 32, .25)); }
 .hero .art { padding: 1.5rem 0; }
 .bottom-nav a span img.ic { width: 1.25rem; height: 1.25rem; }
+
+[hidden] { display: none !important; }
+.toast { position: fixed; right: 1rem; bottom: 5rem; z-index: 120; max-width: 360px; background: var(--surface); color: var(--text); border: 2px solid var(--primary-light); border-radius: 14px; padding: .9rem 1rem; box-shadow: var(--shadow); cursor: pointer; font-weight: 600; }
+.toast a { font-weight: 700; margin-left: .3rem; }
+.notice { padding: .8rem 1rem; border-radius: 12px; border: 1px solid var(--border); background: var(--surface); margin-bottom: 1rem; }
+.notice[data-state="granted"] { border-color: var(--primary-light); background: rgba(76, 175, 80, .08); }
+.notice[data-state="denied"] { border-color: var(--warn); background: rgba(255, 160, 0, .08); }

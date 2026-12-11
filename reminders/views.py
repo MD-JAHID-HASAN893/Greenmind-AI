@@ -58,7 +58,7 @@ def delete(request, pk):
 def due_json(request):
     """Used by the browser to show notifications for reminders that are due."""
     due = [
-        {"id": r.id, "title": r.title, "plant": r.plant_name, "icon": r.icon}
+        {"id": r.id, "key": f"{r.id}-{int(r.scheduled_at.timestamp())}", "title": r.title, "plant": r.plant_name, "icon": r.icon}
         for r in Reminder.objects.filter(
             user=request.user, is_completed=False, is_enabled=True, scheduled_at__lte=timezone.now()
         )[:10]

@@ -116,34 +116,116 @@ document.querySelectorAll("form[data-confirm]").forEach((form) => {
   });
 });
 
-// Browser notifications for due reminders (while the site is open)
-(function reminderNotifications() {
+// Remember the visitor's time zone so reminder times are saved and shown correctly.
+(function saveTimezone() {
+  try {
+    const tz = Intl.DateTimeFormat().resolvedOptions().timeZone;
+    if (tz && !document.cookie.split("; ").includes("tz=" + encodeURIComponent(tz))) {
+      document.cookie = "tz=" + encodeURIComponent(tz) + "; path=/; max-age=31536000; SameSite=Lax";
+    }
+  } catch (e) { /* old browser: server default (Asia/Dhaka) is used */ }
+})();
+
+// Reminder alerts: checks every minute while GreenMind is open in any tab.
+(function reminderAlerts() {
   const url = document.body.dataset.dueUrl;
-  if (!url || !("Notification" in window)) return;
-  const shown = new Set(JSON.parse(sessionStorage.getItem("gm-shown") || "[]"));
+  if (!url) return;
+  const canNotify = "Notification" in window && window.isSecureContext;
+  let swReg = null;
+  if (canNotify && "serviceWorker" in navigator) {
+    navigator.serviceWorker.register("/sw.js").then((reg) => (swReg = reg)).catch(() => {});
+  }
+  const shown = new Set(JSON.parse(localStorage.getItem("gm-shown") || "[]"));
+
+  function beep() {
+    try {
+      const ctx = new (window.AudioContext || window.webkitAudioContext)();
+      [0, 0.35].forEach((t) => {
+        const o = ctx.createOscillator(), g = ctx.createGain();
+        o.frequency.value = 880; o.connect(g); g.connect(ctx.destination);
+        g.gain.setValueAtTime(0.15, ctx.currentTime + t);
+        g.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + t + 0.3);
+        o.start(ctx.currentTime + t); o.stop(ctx.currentTime + t + 0.3);
+      });
+    } catch (e) { /* sound not allowed */ }
+  }
+
+  function toast(text) {
+    const box = document.createElement("div");
+    box.className = "toast";
+    box.textContent = text;
+    const link = document.createElement("a");
+    link.href = "/reminders/";
+    link.textContent = " Open reminders";
+    box.appendChild(link);
+    box.addEventListener("click", () => box.remove());
+    document.body.appendChild(box);
+    setTimeout(() => box.remove(), 15000);
+  }
+
+  async function notify(r) {
+    const title = `${r.icon} ${r.title}`;
+    const body = `Time to care for your ${r.plant}`;
+    toast(`${title}: ${body}.`);
+    beep();
+    if (!canNotify || Notification.permission !== "granted") return;
+    try {
+      const reg = swReg || (await navigator.serviceWorker.ready);
+      await reg.showNotification(title, { body, tag: "gm-" + r.key, icon: "/static/icons/potted-plant.svg" });
+    } catch (e) {
+      try { new Notification(title, { body }); } catch (e2) { /* not supported */ }
+    }
+  }
+
   async function check() {
-    if (Notification.permission !== "granted") return;
     try {
       const res = await fetch(url, { credentials: "same-origin" });
       if (!res.ok) return;
       const data = await res.json();
-      data.due.forEach((r) => {
-        if (shown.has(r.id)) return;
-        new Notification(`${r.icon} ${r.title}`, { body: `Time to care for your ${r.plant}` });
-        shown.add(r.id);
-      });
-      sessionStorage.setItem("gm-shown", JSON.stringify([...shown]));
+      let fresh = [];
+      for (const r of data.due) {
+        if (shown.has(r.key)) continue;
+        shown.add(r.key);
+        fresh.push(r);
+        await notify(r);
+      }
+      localStorage.setItem("gm-shown", JSON.stringify([...shown].slice(-200)));
+      // On the reminders list and home page, reload so the reminder moves to "Due now".
+      if (fresh.length && /^\/(reminders\/|dashboard\/)$/.test(location.pathname)) {
+        sessionStorage.setItem("gm-toast", JSON.stringify(fresh.map((r) => `${r.icon} ${r.title}: Time to care for your ${r.plant}.`)));
+        setTimeout(() => location.reload(), 1500);
+      }
     } catch (e) { /* offline */ }
   }
+
+  // Notification status + "Enable" button (on pages that have them)
   const btn = document.getElementById("enable-notifications");
+  const statusEl = document.getElementById("notification-status");
+  function renderStatus() {
+    const perm = canNotify ? Notification.permission : "unsupported";
+    if (btn) btn.hidden = perm !== "default";
+    if (!statusEl) return;
+    statusEl.dataset.state = perm;
+    statusEl.textContent = {
+      granted: "🔔 Notifications are on. You'll get an alert when a reminder is due, as long as GreenMind is open in a browser tab (it can be in the background).",
+      default: "🔕 Notifications are off. Click 'Enable notifications' to get an alert when a reminder is due.",
+      denied: "🔕 Notifications are blocked for this site. Allow them from the lock icon in the address bar, then reload. You will still see due reminders here and on the home page.",
+      unsupported: "This browser can't show notifications here. Due reminders still appear on this page and on the home page.",
+    }[perm];
+  }
   if (btn) {
-    if (Notification.permission === "default") btn.hidden = false;
     btn.addEventListener("click", async () => {
       await Notification.requestPermission();
-      btn.hidden = true;
+      renderStatus();
       check();
     });
   }
+  renderStatus();
+  // Show the alert again after the automatic reload
+  const pending = JSON.parse(sessionStorage.getItem("gm-toast") || "[]");
+  sessionStorage.removeItem("gm-toast");
+  pending.forEach(toast);
   check();
-  setInterval(check, 60 * 1000);
+  setInterval(check, 30 * 1000);
+  document.addEventListener("visibilitychange", () => { if (!document.hidden) check(); });
 })();

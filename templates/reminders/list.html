@@ -1,11 +1,13 @@
 {% extends "base.html" %}
+{% load tz %}
 {% load humanize %}
 {% block title %}Reminders{% endblock %}
 {% block content %}
 <div class="page-head">
   <div><h1>⏰ Care reminders</h1><p class="muted">Watering, fertilizing and treatment, on time.</p></div>
-  <div class="row"><button id="enable-notifications" class="btn btn-ghost btn-sm" hidden>🔔 Enable notifications</button><a class="btn" href="{% url 'reminders:new' %}">+ New reminder</a></div>
+  <div class="row"><button id="enable-notifications" class="btn btn-outline btn-sm" type="button" hidden>🔔 Enable notifications</button><a class="btn" href="{% url 'reminders:new' %}">+ New reminder</a></div>
 </div>
+<p id="notification-status" class="notice small"></p>
 {% if due %}
 <div class="card" style="border-color:var(--warn)">
   <h2>Due now</h2>
@@ -23,5 +25,5 @@
   <ul class="list">{% for r in completed %}{% include "reminders/_item.html" %}{% endfor %}</ul>
 </div>
 {% endif %}
-<p class="muted small">Tip: enable notifications to get a browser alert when a reminder is due while GreenMind is open.</p>
+<p class="muted small">{% get_current_timezone as TZ %}Times are in your time zone ({{ TZ }}). Reminders are checked every 30 seconds while GreenMind is open in a browser tab. If the site is closed, you'll see missed reminders under "Due now" the next time you open it.</p>
 {% endblock %}

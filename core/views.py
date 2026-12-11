@@ -37,3 +37,30 @@ def dashboard(request):
 
 def about(request):
     return render(request, "core/about.html")
+
+
+SERVICE_WORKER_JS = """
+// GreenMind AI service worker: shows reminder notifications (also on Android).
+self.addEventListener("install", () => self.skipWaiting());
+self.addEventListener("activate", (event) => event.waitUntil(self.clients.claim()));
+self.addEventListener("notificationclick", (event) => {
+  event.notification.close();
+  event.waitUntil(
+    self.clients.matchAll({ type: "window", includeUncontrolled: true }).then((tabs) => {
+      for (const tab of tabs) {
+        if ("focus" in tab) { tab.navigate("/reminders/"); return tab.focus(); }
+      }
+      return self.clients.openWindow("/reminders/");
+    })
+  );
+});
+"""
+
+
+def service_worker(request):
+    from django.http import HttpResponse
+
+    response = HttpResponse(SERVICE_WORKER_JS, content_type="application/javascript")
+    response["Service-Worker-Allowed"] = "/"
+    response["Cache-Control"] = "no-cache"
+    return response
