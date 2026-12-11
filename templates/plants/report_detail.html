@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% load static %}
 {% block title %}Care report: {{ item.plant_name }}{% endblock %}
 {% block content %}
 <div class="row no-print" style="margin-bottom:1rem">
@@ -28,7 +29,7 @@
   <div class="kv">
     <div class="item"><h3>☀️ Sunlight</h3><p>{{ item.sunlight }}</p></div>
     <div class="item"><h3>💧 Watering</h3><p>{{ item.watering }}</p></div>
-    <div class="item"><h3>🪨 Soil</h3><p>{{ item.soil }}</p></div>
+    <div class="item"><h3><img class="ic" src="{% static 'icons/rock.svg' %}" alt=""> Soil</h3><p>{{ item.soil }}</p></div>
     <div class="item"><h3>🌡️ Temperature</h3><p>{{ item.temperature }}</p></div>
     <div class="item"><h3>💨 Humidity</h3><p>{{ item.humidity }}</p></div>
     <div class="item"><h3>🧪 Fertilizer</h3><p>{{ item.fertilizer }}</p></div>

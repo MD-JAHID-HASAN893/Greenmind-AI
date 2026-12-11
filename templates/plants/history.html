@@ -1,10 +1,11 @@
 {% extends "base.html" %}
+{% load static %}
 {% block title %}History{% endblock %}
 {% block content %}
 <div class="page-head"><div><h1>🕘 History</h1><p class="muted">Everything you've identified and scanned.</p></div></div>
 <div class="tabs">
   <a href="?tab=plants" class="{% if tab == 'plants' %}active{% endif %}">🌱 Plants</a>
-  <a href="?tab=scans" class="{% if tab == 'scans' %}active{% endif %}">🩺 Health scans</a>
+  <a href="?tab=scans" class="{% if tab == 'scans' %}active{% endif %}"><img class="ic" src="{% static 'icons/stethoscope.svg' %}" alt=""> Health scans</a>
   <a href="?tab=favorites" class="{% if tab == 'favorites' %}active{% endif %}">★ Favorites</a>
   <a href="{% url 'plants:report_list' %}">📋 Reports</a>
 </div>

@@ -17,7 +17,7 @@ class Reminder(models.Model):
         WEEKLY = "weekly", "Every week"
         MONTHLY = "monthly", "Every month"
 
-    ICONS = {"watering": "💧", "fertilizing": "🧪", "sunlight": "☀️", "treatment": "🩺", "custom": "🔔"}
+    ICONS = {"watering": "💧", "fertilizing": "🧪", "sunlight": "☀️", "treatment": "💊", "custom": "🔔"}
 
     user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="reminders")
     plant_name = models.CharField(max_length=120)

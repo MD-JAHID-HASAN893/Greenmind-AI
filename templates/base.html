@@ -19,7 +19,7 @@
     <nav class="nav">
       <a href="{% url 'core:dashboard' %}" class="{% if url_name == 'dashboard' %}active{% endif %}">🏠 Home</a>
       <a href="{% url 'plants:identify' %}" class="{% if url_name == 'identify' or url_name == 'identification_detail' %}active{% endif %}">📷 Identify plant</a>
-      <a href="{% url 'plants:disease' %}" class="{% if url_name == 'disease' or url_name == 'disease_detail' %}active{% endif %}">🩺 Disease check</a>
+      <a href="{% url 'plants:disease' %}" class="{% if url_name == 'disease' or url_name == 'disease_detail' %}active{% endif %}"><img class="ic" src="{% static 'icons/stethoscope.svg' %}" alt=""> Disease check</a>
       <a href="{% url 'plants:report_list' %}" class="{% if 'report' in url_name %}active{% endif %}">📋 Care reports</a>
       <a href="{% url 'chatbot:chat' %}" class="{% if ns == 'chatbot' %}active{% endif %}">💬 AI chat</a>
       <a href="{% url 'reminders:list' %}" class="{% if ns == 'reminders' %}active{% endif %}">⏰ Reminders</a>
@@ -29,7 +29,7 @@
       <a href="{% url 'accounts:profile' %}" class="{% if ns == 'accounts' %}active{% endif %}">👤 Profile</a>
       <a href="{% url 'support:announcements' %}" class="{% if url_name == 'announcements' %}active{% endif %}">📢 Announcements</a>
       <a href="{% url 'support:feedback' %}" class="{% if url_name == 'feedback' %}active{% endif %}">⭐ Feedback</a>
-      <a href="{% url 'support:tickets' %}" class="{% if 'ticket' in url_name %}active{% endif %}">🛟 Help &amp; support</a>
+      <a href="{% url 'support:tickets' %}" class="{% if 'ticket' in url_name %}active{% endif %}"><img class="ic" src="{% static 'icons/ring-buoy.svg' %}" alt=""> Help &amp; support</a>
       {% if user.is_staff %}<a href="{% url 'admin:index' %}">🛠️ Admin panel</a>{% endif %}
       <form method="post" action="{% url 'accounts:logout' %}">{% csrf_token %}
         <button class="btn btn-ghost btn-block" style="margin-top:1rem">Log out</button>
@@ -47,7 +47,7 @@
   <nav class="bottom-nav">
     <a href="{% url 'core:dashboard' %}" class="{% if url_name == 'dashboard' %}active{% endif %}"><span>🏠</span>Home</a>
     <a href="{% url 'plants:identify' %}" class="{% if url_name == 'identify' %}active{% endif %}"><span>📷</span>Identify</a>
-    <a href="{% url 'plants:disease' %}" class="{% if url_name == 'disease' %}active{% endif %}"><span>🩺</span>Disease</a>
+    <a href="{% url 'plants:disease' %}" class="{% if url_name == 'disease' %}active{% endif %}"><span><img class="ic" src="{% static 'icons/stethoscope.svg' %}" alt=""></span>Disease</a>
     <a href="{% url 'chatbot:chat' %}" class="{% if ns == 'chatbot' %}active{% endif %}"><span>💬</span>Chat</a>
     <a href="{% url 'reminders:list' %}" class="{% if ns == 'reminders' %}active{% endif %}"><span>⏰</span>Reminders</a>
   </nav>

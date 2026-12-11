@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% load static %}
 {% block title %}{{ item }}{% endblock %}
 {% block content %}
 <p class="no-print"><a href="{% url 'plants:history' %}">← History</a></p>
@@ -20,7 +21,7 @@
     <div class="row no-print" style="margin-top:1rem">
       <form method="post" action="{% url 'plants:toggle_favorite' item.pk %}" class="inline">{% csrf_token %}<button class="btn btn-ghost btn-sm">{% if item.is_favorite %}★ Favorite{% else %}☆ Add to favorites{% endif %}</button></form>
       {% if item.identified %}<a class="btn btn-ghost btn-sm" href="{% url 'reminders:new' %}?plant={{ item.plant_name|urlencode }}&title=Water+{{ item.plant_name|urlencode }}">⏰ Add reminder</a>{% endif %}
-      {% if not item.is_healthy %}<a class="btn btn-sm" href="{% url 'plants:disease' %}">🩺 Check disease</a>{% endif %}
+      {% if not item.is_healthy %}<a class="btn btn-sm" href="{% url 'plants:disease' %}"><img class="ic" src="{% static 'icons/stethoscope.svg' %}" alt=""> Check disease</a>{% endif %}
     </div>
   </div>
 </div>

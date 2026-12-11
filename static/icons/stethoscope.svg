@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="Health check">
+  <g fill="none" stroke="#455a64" stroke-width="4" stroke-linecap="round">
+    <path d="M14 8 V26 a12 12 0 0 0 24 0 V8"/>
+    <path d="M26 38 V44 a12 12 0 0 0 24 0 V38"/>
+  </g>
+  <circle cx="14" cy="8" r="3.5" fill="#1e88e5"/>
+  <circle cx="38" cy="8" r="3.5" fill="#1e88e5"/>
+  <circle cx="50" cy="32" r="8" fill="#1e88e5"/>
+  <circle cx="50" cy="32" r="3.5" fill="#bbdefb"/>
+</svg>

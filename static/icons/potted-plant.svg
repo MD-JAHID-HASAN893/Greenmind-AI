@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" role="img" aria-label="Potted plant">
+  <g stroke-linecap="round">
+    <path d="M64 70 C60 52 46 36 26 30" stroke="#2e7d32" stroke-width="4" fill="none"/>
+    <path d="M64 70 C68 50 82 34 102 28" stroke="#2e7d32" stroke-width="4" fill="none"/>
+    <path d="M64 72 C64 50 62 30 64 12" stroke="#2e7d32" stroke-width="4" fill="none"/>
+    <path d="M64 72 C54 62 40 60 22 62" stroke="#388e3c" stroke-width="4" fill="none"/>
+    <path d="M64 72 C74 62 88 60 106 62" stroke="#388e3c" stroke-width="4" fill="none"/>
+  </g>
+  <g fill="#43a047">
+    <ellipse cx="30" cy="31" rx="9" ry="4.5" transform="rotate(25 30 31)"/>
+    <ellipse cx="40" cy="38" rx="9" ry="4.5" transform="rotate(35 40 38)"/>
+    <ellipse cx="50" cy="48" rx="9" ry="4.5" transform="rotate(50 50 48)"/>
+    <ellipse cx="98" cy="29" rx="9" ry="4.5" transform="rotate(-25 98 29)"/>
+    <ellipse cx="88" cy="36" rx="9" ry="4.5" transform="rotate(-35 88 36)"/>
+    <ellipse cx="77" cy="46" rx="9" ry="4.5" transform="rotate(-50 77 46)"/>
+    <ellipse cx="64" cy="16" rx="4.5" ry="9"/>
+    <ellipse cx="63" cy="30" rx="4.5" ry="9" transform="rotate(-10 63 30)"/>
+    <ellipse cx="64" cy="44" rx="4.5" ry="9" transform="rotate(8 64 44)"/>
+  </g>
+  <g fill="#81c784">
+    <ellipse cx="26" cy="61" rx="9" ry="4.5" transform="rotate(-5 26 61)"/>
+    <ellipse cx="40" cy="61" rx="9" ry="4.5" transform="rotate(10 40 61)"/>
+    <ellipse cx="102" cy="61" rx="9" ry="4.5" transform="rotate(5 102 61)"/>
+    <ellipse cx="88" cy="61" rx="9" ry="4.5" transform="rotate(-10 88 61)"/>
+    <ellipse cx="55" cy="25" rx="4" ry="8" transform="rotate(-35 55 25)"/>
+    <ellipse cx="73" cy="25" rx="4" ry="8" transform="rotate(35 73 25)"/>
+  </g>
+  <path d="M30 74 H98 L90 118 Q89 122 85 122 H43 Q39 122 38 118 Z" fill="#e07a4f"/>
+  <rect x="26" y="68" width="76" height="14" rx="5" fill="#c8623a"/>
+  <path d="M36 86 H92 L91 92 H37 Z" fill="#c8623a" opacity=".45"/>
+</svg>

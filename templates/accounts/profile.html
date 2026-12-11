@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% load static %}
 {% block title %}Profile{% endblock %}
 {% block content %}
 <div class="page-head"><div><h1>👤 {{ user.get_full_name|default:user.username }}</h1><p class="muted">@{{ user.username }} · joined {{ user.date_joined|date:"M Y" }}</p></div></div>
@@ -20,7 +21,7 @@
   <div class="card stack">
     <h2>Account</h2>
     <a class="btn btn-ghost btn-block" href="{% url 'accounts:password' %}">🔑 Change password</a>
-    <a class="btn btn-ghost btn-block" href="{% url 'support:tickets' %}">🛟 Help &amp; support</a>
+    <a class="btn btn-ghost btn-block" href="{% url 'support:tickets' %}"><img class="ic" src="{% static 'icons/ring-buoy.svg' %}" alt=""> Help &amp; support</a>
     <a class="btn btn-ghost btn-block" href="{% url 'core:about' %}">ℹ️ About GreenMind AI</a>
     <form method="post" action="{% url 'accounts:logout' %}">{% csrf_token %}<button class="btn btn-outline btn-block">Log out</button></form>
     <a class="btn btn-danger btn-block" href="{% url 'accounts:delete' %}">Delete my account</a>

@@ -213,3 +213,10 @@ footer.site { text-align: center; color: var(--muted); font-size: .85rem; paddin
 .camera-box video { width: 100%; max-height: 70vh; border-radius: 12px; background: #000; display: block; }
 .camera-error { color: var(--danger); text-align: center; margin: .8rem 0 0; }
 .leaflet-tooltip.nursery-label { font-weight: 600; font-size: .78rem; padding: 2px 6px; border-radius: 8px; border: 1px solid #2e7d32; color: #1b5e20; background: #fff; box-shadow: 0 1px 4px rgba(0, 0, 0, .2); }
+/* Inline SVG icons (used where Windows 10 has no emoji) */
+img.ic { width: 1.15em; height: 1.15em; vertical-align: -0.2em; display: inline-block; }
+.feature .icon img.ic, img.ic.ic-lg { width: 1.8rem; height: 1.8rem; vertical-align: middle; }
+.empty .icon img.ic { width: 2.6rem; height: 2.6rem; }
+.hero .art img { width: min(240px, 60%); height: auto; display: block; margin: 0 auto; filter: drop-shadow(0 10px 18px rgba(27, 94, 32, .25)); }
+.hero .art { padding: 1.5rem 0; }
+.bottom-nav a span img.ic { width: 1.25rem; height: 1.25rem; }

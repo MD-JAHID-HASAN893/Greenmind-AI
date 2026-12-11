@@ -1,7 +1,8 @@
 {% extends "base.html" %}
+{% load static %}
 {% block title %}Help & support{% endblock %}
 {% block content %}
-<div class="page-head"><div><h1>🛟 Help &amp; support</h1><p class="muted">Having a problem? Send us a message and we'll reply here.</p></div></div>
+<div class="page-head"><div><h1><img class="ic" src="{% static 'icons/ring-buoy.svg' %}" alt=""> Help &amp; support</h1><p class="muted">Having a problem? Send us a message and we'll reply here.</p></div></div>
 <div class="grid grid-2">
   <div class="card">
     <h2>New request</h2>
