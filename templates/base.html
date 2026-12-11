@@ -67,6 +67,18 @@
 </main>
 {% endif %}
 {% endwith %}
+<div class="camera-modal" id="camera-modal" hidden>
+  <div class="camera-box">
+    <video id="camera-video" autoplay playsinline muted></video>
+    <canvas id="camera-canvas" hidden></canvas>
+    <p class="camera-error" id="camera-error" hidden></p>
+    <div class="row" style="justify-content:center;margin-top:.8rem">
+      <button type="button" class="btn" id="camera-snap">📸 Capture</button>
+      <button type="button" class="btn btn-ghost" id="camera-switch" title="Switch camera">🔄</button>
+      <button type="button" class="btn btn-ghost" id="camera-close">Cancel</button>
+    </div>
+  </div>
+</div>
 <div class="loading-overlay" id="loading"><div><div class="spinner"></div><div class="msg">Working…</div></div></div>
 <script src="{% static 'js/app.js' %}"></script>
 {% block scripts %}{% endblock %}

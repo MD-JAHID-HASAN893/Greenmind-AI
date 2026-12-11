@@ -1,10 +1,15 @@
-<label class="upload" for="{{ field.id_for_label }}">
+<div class="upload" data-upload>
   {{ field }}
   <div class="placeholder">
     <div class="icon">📷</div>
-    <strong>Tap to take or choose a photo</strong>
+    <strong>Take a photo or choose one from your gallery</strong>
     <div class="muted small">JPG, PNG or WEBP, up to 8 MB. A clear, close photo of leaves works best.</div>
   </div>
   <img class="preview" alt="Selected photo preview">
-</label>
+  <div class="row upload-actions">
+    <button type="button" class="btn" data-camera>📸 Take photo</button>
+    <button type="button" class="btn btn-outline" data-gallery>🖼️ Choose from gallery</button>
+  </div>
+  <input type="file" accept="image/*" capture="environment" data-camera-fallback hidden>
+</div>
 {{ field.errors }}

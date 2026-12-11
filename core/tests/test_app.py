@@ -155,3 +155,104 @@ class GreenMindTests(TestCase):
         self.client.post(reverse("support:tickets"), {"subject": "Help", "message": "Login issue"})
         self.assertEqual(Feedback.objects.count(), 1)
         self.assertEqual(SupportTicket.objects.count(), 1)
+
+
+@override_settings(GEMINI_API_KEY="test-key", GEMINI_CHAT_MODEL="missing-model", GEMINI_FALLBACK_MODELS=["good-model"])
+class ModelFallbackTests(TestCase):
+    def test_falls_back_when_model_not_found(self):
+        from google.genai import errors
+
+        calls = []
+
+        def fake_generate(model, **kwargs):
+            calls.append(model)
+            if model == "missing-model":
+                raise errors.ClientError(404, {"error": {"message": "not found", "status": "NOT_FOUND"}})
+            return mock.Mock(text="Hello!")
+
+        client = mock.Mock()
+        client.models.generate_content.side_effect = lambda model, **kw: fake_generate(model, **kw)
+        with mock.patch("core.ai._client", return_value=client):
+            self.assertEqual(ai.chat_reply([], "hi"), "Hello!")
+        self.assertEqual(calls, ["missing-model", "good-model"])
+
+    @override_settings(GEMINI_FALLBACK_MODELS=["busy-model", "good-model"], GEMINI_RETRIES_PER_MODEL=2)
+    def test_retries_and_falls_back_when_model_busy(self):
+        from google.genai import errors
+
+        calls = []
+
+        def fake_generate(model, **kwargs):
+            calls.append(model)
+            if model != "good-model":
+                raise errors.ServerError(503, {"error": {"message": "high demand", "status": "UNAVAILABLE"}})
+            return mock.Mock(text="Hi!")
+
+        client = mock.Mock()
+        client.models.generate_content.side_effect = lambda model, **kw: fake_generate(model, **kw)
+        with mock.patch("core.ai._client", return_value=client), mock.patch("core.ai.time.sleep") as sleep:
+            self.assertEqual(ai.chat_reply([], "hi"), "Hi!")
+        self.assertEqual(calls, ["missing-model", "missing-model", "busy-model", "busy-model", "good-model"])
+        self.assertEqual(sleep.call_count, 2)
+
+    @override_settings(GEMINI_FALLBACK_MODELS=[], GEMINI_RETRIES_PER_MODEL=1, DEBUG=True)
+    def test_busy_message_is_friendly(self):
+        from google.genai import errors
+
+        client = mock.Mock()
+        client.models.generate_content.side_effect = errors.ServerError(503, {"error": {"message": "high demand"}})
+        with mock.patch("core.ai._client", return_value=client):
+            with self.assertRaises(ai.AIError) as ctx:
+                ai.chat_reply([], "hi")
+        self.assertIn("very busy", str(ctx.exception))
+        self.assertNotIn("Details", str(ctx.exception))
+
+
+class NurserySearchTests(TestCase):
+    def setUp(self):
+        from django.core.cache import cache
+
+        cache.clear()
+        patcher = mock.patch("nursery.services.time.sleep")
+        patcher.start()
+        self.addCleanup(patcher.stop)
+        self.user = User.objects.create_user("n", "n@example.com", "S3cure-pass-123")
+        self.client.force_login(self.user)
+
+    def fake_http(self, url, data=None, timeout=25):
+        if "nominatim" in url:
+            return [{"lat": "23.8759", "lon": "90.3795", "display_name": "Uttara, Dhaka, Bangladesh"}]
+        if "around%3A2000" in data.decode():  # nothing within 2 km
+            return {"elements": []}
+        return {"elements": [
+            {"type": "node", "lat": 23.90, "lon": 90.40, "tags": {"name": "Green Leaf Nursery", "landuse": "plant_nursery"}},
+            {"type": "way", "center": {"lat": 23.88, "lon": 90.38}, "tags": {"name": "Uttara Bonsai", "shop": "plants"}},
+            {"type": "node", "lat": 23.88, "lon": 90.38, "tags": {"shop": "plants"}},  # no name -> skipped
+        ]}
+
+    def test_address_search_uses_chosen_radius_and_sorts(self):
+        with mock.patch("nursery.services._http", side_effect=self.fake_http):
+            r = self.client.get(reverse("nursery:search"), {"q": "Uttara, Dhaka", "radius": "2"})
+            self.assertEqual(r.json()["nurseries"], [])  # no silent widening
+            r = self.client.get(reverse("nursery:search"), {"q": "Uttara, Dhaka", "radius": "5"})
+            self.assertEqual(self.client.get(reverse("nursery:search"), {"q": "x", "radius": "7"}).status_code, 400)
+        data = r.json()
+        self.assertEqual(r.status_code, 200)
+        self.assertEqual(data["radius_km"], 5)
+        self.assertEqual([n["name"] for n in data["nurseries"]], ["Uttara Bonsai", "Green Leaf Nursery"])
+        self.assertLess(data["nurseries"][0]["km"], data["nurseries"][1]["km"])
+
+    def test_location_search_and_errors(self):
+        import urllib.error
+
+        with mock.patch("nursery.services._http", side_effect=self.fake_http):
+            r = self.client.get(reverse("nursery:search"), {"lat": "23.87", "lon": "90.39", "radius": "10"})
+        self.assertEqual(len(r.json()["nurseries"]), 2)
+        self.assertEqual(self.client.get(reverse("nursery:search"), {"lat": "x", "lon": "1"}).status_code, 400)
+        from django.core.cache import cache
+
+        cache.clear()
+        with mock.patch("nursery.services._http", side_effect=urllib.error.URLError("down")):
+            r = self.client.get(reverse("nursery:search"), {"lat": "23.87", "lon": "90.39"})
+        self.assertEqual(r.status_code, 502)
+        self.assertIn("busy", r.json()["error"])

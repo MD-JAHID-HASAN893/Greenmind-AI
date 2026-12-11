@@ -126,9 +126,12 @@ form.inline { display: inline; }
 .form #id_rating > div label { font-weight: 500; display: flex; gap: .35rem; align-items: center; padding: .4rem .75rem; border-radius: 10px; border: 1px solid var(--border); cursor: pointer; }
 
 /* Upload box */
-.upload { border: 2px dashed var(--border); border-radius: var(--radius); padding: 1.5rem; text-align: center; background: var(--surface-2); cursor: pointer; display: block; }
+.upload { border: 2px dashed var(--border); border-radius: var(--radius); padding: 1.5rem; text-align: center; background: var(--surface-2); display: block; }
+.upload-actions { justify-content: center; margin-top: 1rem; }
+.upload.dragging { border-color: var(--primary); }
 .upload:hover { border-color: var(--primary-light); }
-.upload input[type=file] { display: none; }
+.upload { position: relative; }
+.upload input[type=file] { position: absolute; left: 50%; bottom: 1rem; width: 1px; height: 1px; opacity: 0; }
 .upload .icon { font-size: 2.4rem; }
 .upload img.preview { max-height: 300px; border-radius: 12px; margin: .5rem auto 0; display: none; }
 .upload.has-image img.preview { display: block; }
@@ -203,3 +206,10 @@ footer.site { text-align: center; color: var(--muted); font-size: .85rem; paddin
   .card { box-shadow: none; break-inside: avoid; }
 }
 .public-top { display: flex; justify-content: space-between; align-items: center; padding: .8rem clamp(1rem, 3vw, 2.5rem); background: var(--surface); border-bottom: 1px solid var(--border); position: sticky; top: 0; z-index: 10; }
+
+.camera-modal { position: fixed; inset: 0; background: rgba(0, 0, 0, .8); z-index: 90; display: grid; place-items: center; padding: 1rem; }
+.camera-modal[hidden] { display: none; }
+.camera-box { background: var(--surface); border-radius: var(--radius); padding: 1rem; width: min(640px, 100%); }
+.camera-box video { width: 100%; max-height: 70vh; border-radius: 12px; background: #000; display: block; }
+.camera-error { color: var(--danger); text-align: center; margin: .8rem 0 0; }
+.leaflet-tooltip.nursery-label { font-weight: 600; font-size: .78rem; padding: 2px 6px; border-radius: 8px; border: 1px solid #2e7d32; color: #1b5e20; background: #fff; box-shadow: 0 1px 4px rgba(0, 0, 0, .2); }

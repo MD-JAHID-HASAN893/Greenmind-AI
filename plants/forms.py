@@ -4,7 +4,7 @@ from django import forms
 class PhotoForm(forms.Form):
     photo = forms.ImageField(
         label="Plant photo",
-        widget=forms.ClearableFileInput(attrs={"accept": "image/*", "capture": "environment"}),
+        widget=forms.ClearableFileInput(attrs={"accept": "image/*"}),
     )
 
 

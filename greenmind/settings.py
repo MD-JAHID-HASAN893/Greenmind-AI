@@ -153,9 +153,16 @@ MAX_IMAGE_UPLOAD_MB = 8
 # Gemini AI
 # ------------------------------------------------------------
 
-GEMINI_API_KEY = os.environ.get("GEMINI_API_KEY", "")
-GEMINI_MODEL = os.environ.get("GEMINI_MODEL", "gemini-flash-latest")
-GEMINI_CHAT_MODEL = os.environ.get("GEMINI_CHAT_MODEL", GEMINI_MODEL)
+GEMINI_API_KEY = os.environ.get("GEMINI_API_KEY", "").strip().strip('"').strip("'")
+GEMINI_MODEL = os.environ.get("GEMINI_MODEL", "").strip() or "gemini-flash-latest"
+GEMINI_CHAT_MODEL = os.environ.get("GEMINI_CHAT_MODEL", "").strip() or GEMINI_MODEL
+# Tried in order when the configured model is not available for your key.
+GEMINI_FALLBACK_MODELS = env_list(
+    "GEMINI_FALLBACK_MODELS",
+    "gemini-flash-latest,gemini-2.5-flash,gemini-3.5-flash,gemini-2.5-flash-lite,gemini-3.1-flash-lite,gemini-flash-lite-latest",
+)
+GEMINI_RETRIES_PER_MODEL = int(os.environ.get("GEMINI_RETRIES_PER_MODEL", "2"))
+GEMINI_API_VERSION = os.environ.get("GEMINI_API_VERSION", "v1beta")
 
 # ------------------------------------------------------------
 # Security (production)
@@ -168,6 +175,10 @@ if not DEBUG:
     CSRF_COOKIE_SECURE = True
     SECURE_HSTS_SECONDS = 60 * 60 * 24 * 30
     SECURE_CONTENT_TYPE_NOSNIFF = True
+
+# Send only the site's origin to other sites. Map tile and search servers
+# (OpenStreetMap, CARTO, Nominatim) require a Referer header.
+SECURE_REFERRER_POLICY = "strict-origin-when-cross-origin"
 
 LOGGING = {
     "version": 1,
