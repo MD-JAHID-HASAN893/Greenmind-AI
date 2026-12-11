@@ -1,4 +1,9 @@
+import hmac
+import json
+
+from django.conf import settings
 from django.contrib import messages
+from django.views.decorators.csrf import csrf_exempt
 from django.contrib.auth.decorators import login_required
 from django.http import JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
@@ -6,7 +11,8 @@ from django.utils import timezone
 from django.views.decorators.http import require_POST
 
 from .forms import ReminderForm
-from .models import Reminder
+from . import push
+from .models import PushSubscription, Reminder
 
 
 @login_required
@@ -31,6 +37,8 @@ def reminder_form(request, pk=None):
     if request.method == "POST" and form.is_valid():
         reminder = form.save(commit=False)
         reminder.user = request.user
+        if "scheduled_at" in form.changed_data:
+            reminder.notified_at = None  # new time -> notify again
         reminder.save()
         messages.success(request, "Reminder saved.")
         return redirect("reminders:list")
@@ -64,3 +72,55 @@ def due_json(request):
         )[:10]
     ]
     return JsonResponse({"due": due})
+
+
+# ------------------------------------------------------------
+# Web Push
+# ------------------------------------------------------------
+
+@login_required
+def push_key(request):
+    return JsonResponse({"enabled": push.push_enabled(), "publicKey": settings.VAPID_PUBLIC_KEY})
+
+
+@login_required
+@require_POST
+def push_subscribe(request):
+    try:
+        data = json.loads(request.body)
+        endpoint = data["endpoint"]
+        keys = data["keys"]
+        if not endpoint.startswith("https://"):
+            raise ValueError
+    except (ValueError, KeyError, TypeError):
+        return JsonResponse({"error": "Invalid subscription"}, status=400)
+    PushSubscription.objects.update_or_create(
+        endpoint=endpoint[:1000],
+        defaults={
+            "user": request.user,
+            "p256dh": keys.get("p256dh", "")[:255],
+            "auth": keys.get("auth", "")[:255],
+            "user_agent": request.headers.get("User-Agent", "")[:300],
+        },
+    )
+    return JsonResponse({"ok": True})
+
+
+@login_required
+@require_POST
+def push_unsubscribe(request):
+    try:
+        endpoint = json.loads(request.body)["endpoint"]
+    except (ValueError, KeyError, TypeError):
+        return JsonResponse({"error": "Invalid request"}, status=400)
+    PushSubscription.objects.filter(user=request.user, endpoint=endpoint).delete()
+    return JsonResponse({"ok": True})
+
+
+@csrf_exempt
+def cron(request):
+    """Called every few minutes by cron-job.org: /reminders/cron/?token=CRON_SECRET"""
+    token = request.GET.get("token", "")
+    if not settings.CRON_SECRET or not hmac.compare_digest(token, settings.CRON_SECRET):
+        return JsonResponse({"error": "Forbidden"}, status=403)
+    return JsonResponse(push.send_due_reminders())

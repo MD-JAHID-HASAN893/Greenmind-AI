@@ -11,4 +11,8 @@ urlpatterns = [
     path("<int:pk>/done/", views.complete, name="complete"),
     path("<int:pk>/delete/", views.delete, name="delete"),
     path("due.json", views.due_json, name="due_json"),
+    path("push/key/", views.push_key, name="push_key"),
+    path("push/subscribe/", views.push_subscribe, name="push_subscribe"),
+    path("push/unsubscribe/", views.push_unsubscribe, name="push_unsubscribe"),
+    path("cron/", views.cron, name="cron"),
 ]

@@ -284,3 +284,58 @@ class ReminderTimezoneTests(TestCase):
         r = self.client.get("/sw.js")
         self.assertEqual(r["Content-Type"], "application/javascript")
         self.assertEqual(r["Service-Worker-Allowed"], "/")
+
+
+@override_settings(VAPID_PUBLIC_KEY="pub", VAPID_PRIVATE_KEY="priv", CRON_SECRET="s3cret")
+class WebPushTests(TestCase):
+    def setUp(self):
+        from reminders.models import PushSubscription
+
+        self.PushSubscription = PushSubscription
+        self.user = User.objects.create_user("p", "p@example.com", "S3cure-pass-123")
+        self.client.force_login(self.user)
+
+    def subscribe(self, endpoint="https://fcm.googleapis.com/fcm/send/abc"):
+        import json
+
+        return self.client.post(reverse("reminders:push_subscribe"), json.dumps(
+            {"endpoint": endpoint, "keys": {"p256dh": "k", "auth": "a"}}), content_type="application/json")
+
+    def test_subscribe_is_idempotent(self):
+        self.assertEqual(self.subscribe().status_code, 200)
+        self.subscribe()
+        self.assertEqual(self.PushSubscription.objects.count(), 1)
+        self.assertEqual(self.client.get(reverse("reminders:push_key")).json(), {"enabled": True, "publicKey": "pub"})
+
+    def test_cron_requires_token(self):
+        self.client.logout()
+        self.assertEqual(self.client.get(reverse("reminders:cron")).status_code, 403)
+        self.assertEqual(self.client.get(reverse("reminders:cron"), {"token": "wrong"}).status_code, 403)
+
+    def test_cron_sends_once_and_drops_dead_devices(self):
+        from pywebpush import WebPushException
+
+        self.subscribe("https://push.example/alive")
+        self.subscribe("https://push.example/gone")
+        rem = Reminder.objects.create(user=self.user, plant_name="Rose", title="Water",
+                                      scheduled_at=timezone.now() - timedelta(minutes=1), repeat="daily")
+        Reminder.objects.create(user=self.user, plant_name="Rose", title="Later",
+                                scheduled_at=timezone.now() + timedelta(hours=1))
+
+        def fake_webpush(subscription_info, **kw):
+            if subscription_info["endpoint"].endswith("gone"):
+                raise WebPushException("gone", response=mock.Mock(status_code=410))
+
+        self.client.logout()
+        with mock.patch("pywebpush.webpush", side_effect=fake_webpush) as wp:
+            r = self.client.get(reverse("reminders:cron"), {"token": "s3cret"}).json()
+            self.assertEqual(r, {"ok": True, "reminders": 1, "sent": 1})
+            self.assertEqual(wp.call_count, 2)
+            again = self.client.get(reverse("reminders:cron"), {"token": "s3cret"}).json()
+        self.assertEqual(again["reminders"], 0)  # not sent twice
+        self.assertEqual(self.PushSubscription.objects.count(), 1)  # dead device removed
+        rem.refresh_from_db()
+        self.assertIsNotNone(rem.notified_at)
+        rem.complete()  # repeating reminder: next occurrence must notify again
+        rem.refresh_from_db()
+        self.assertIsNone(rem.notified_at)

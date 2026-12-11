@@ -109,11 +109,10 @@ document.querySelectorAll("form[data-loading]").forEach((form) => {
   });
 });
 
-// Confirm destructive actions
-document.querySelectorAll("form[data-confirm]").forEach((form) => {
-  form.addEventListener("submit", (e) => {
-    if (!window.confirm(form.dataset.confirm)) e.preventDefault();
-  });
+// Confirm destructive actions (event delegation, so it also works after content refreshes)
+document.addEventListener("submit", (e) => {
+  const form = e.target.closest("form[data-confirm]");
+  if (form && !window.confirm(form.dataset.confirm)) e.preventDefault();
 });
 
 // Remember the visitor's time zone so reminder times are saved and shown correctly.
@@ -126,55 +125,91 @@ document.querySelectorAll("form[data-confirm]").forEach((form) => {
   } catch (e) { /* old browser: server default (Asia/Dhaka) is used */ }
 })();
 
-// Reminder alerts: checks every minute while GreenMind is open in any tab.
+// Reminder alerts: checks every 30 seconds while GreenMind is open in any tab.
 (function reminderAlerts() {
   const url = document.body.dataset.dueUrl;
   if (!url) return;
-  const canNotify = "Notification" in window && window.isSecureContext;
-  let swReg = null;
-  if (canNotify && "serviceWorker" in navigator) {
-    navigator.serviceWorker.register("/sw.js").then((reg) => (swReg = reg)).catch(() => {});
-  }
+  const canNotify = "Notification" in window && "serviceWorker" in navigator && window.isSecureContext;
+  if (canNotify) navigator.serviceWorker.register("/sw.js").catch(() => {});
   const shown = new Set(JSON.parse(localStorage.getItem("gm-shown") || "[]"));
+  const onReminderPage = /^\/(reminders\/|dashboard\/)$/.test(location.pathname);
 
-  function beep() {
+  // ---- Sound: browsers only allow sound after the user has tapped the page once ----
+  let audio = null;
+  const soundHint = document.getElementById("sound-hint");
+  function unlockAudio() {
     try {
-      const ctx = new (window.AudioContext || window.webkitAudioContext)();
-      [0, 0.35].forEach((t) => {
-        const o = ctx.createOscillator(), g = ctx.createGain();
-        o.frequency.value = 880; o.connect(g); g.connect(ctx.destination);
-        g.gain.setValueAtTime(0.15, ctx.currentTime + t);
-        g.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + t + 0.3);
-        o.start(ctx.currentTime + t); o.stop(ctx.currentTime + t + 0.3);
+      audio = audio || new (window.AudioContext || window.webkitAudioContext)();
+      if (audio.state === "suspended") audio.resume();
+      // play a silent blip so mobile browsers treat audio as allowed
+      const o = audio.createOscillator(), g = audio.createGain();
+      g.gain.value = 0; o.connect(g); g.connect(audio.destination); o.start(); o.stop(audio.currentTime + 0.01);
+      sessionStorage.setItem("gm-sound", "1");
+      if (soundHint) soundHint.hidden = true;
+    } catch (e) { /* no Web Audio */ }
+  }
+  ["pointerdown", "keydown", "touchstart"].forEach((ev) => document.addEventListener(ev, unlockAudio, { once: true, passive: true }));
+  if (soundHint && onReminderPage) soundHint.hidden = false;
+
+  function beep(times = 3) {
+    if (!audio || audio.state !== "running") return false;
+    for (let i = 0; i < times; i++) {
+      const t = audio.currentTime + i * 0.6;
+      [0, 0.2].forEach((d) => {
+        const o = audio.createOscillator(), g = audio.createGain();
+        o.type = "sine"; o.frequency.value = d ? 1175 : 880;
+        o.connect(g); g.connect(audio.destination);
+        g.gain.setValueAtTime(0.25, t + d);
+        g.gain.exponentialRampToValueAtTime(0.001, t + d + 0.18);
+        o.start(t + d); o.stop(t + d + 0.2);
       });
-    } catch (e) { /* sound not allowed */ }
+    }
+    return true;
   }
 
-  function toast(text) {
-    const box = document.createElement("div");
-    box.className = "toast";
-    box.textContent = text;
-    const link = document.createElement("a");
-    link.href = "/reminders/";
-    link.textContent = " Open reminders";
-    box.appendChild(link);
-    box.addEventListener("click", () => box.remove());
-    document.body.appendChild(box);
-    setTimeout(() => box.remove(), 15000);
+  // ---- In-page alert that stays until dismissed ----
+  function showModal(items) {
+    let modal = document.getElementById("due-modal");
+    if (!modal) {
+      modal = document.createElement("div");
+      modal.id = "due-modal";
+      modal.className = "due-modal";
+      modal.innerHTML = '<div class="due-box" role="alertdialog" aria-live="assertive"><div class="due-bell">⏰</div><h2>Reminder</h2><ul class="list"></ul><div class="row" style="justify-content:center;margin-top:1rem"><a class="btn" href="/reminders/">Open reminders</a><button type="button" class="btn btn-ghost" data-close>OK</button></div></div>';
+      modal.querySelector("[data-close]").addEventListener("click", () => modal.remove());
+      document.body.appendChild(modal);
+    }
+    const list = modal.querySelector("ul");
+    items.forEach((r) => {
+      const li = document.createElement("li");
+      li.textContent = `${r.icon} ${r.title} · ${r.plant}`;
+      list.appendChild(li);
+    });
   }
 
-  async function notify(r) {
-    const title = `${r.icon} ${r.title}`;
-    const body = `Time to care for your ${r.plant}`;
-    toast(`${title}: ${body}.`);
-    beep();
+  async function systemNotification(r) {
     if (!canNotify || Notification.permission !== "granted") return;
     try {
-      const reg = swReg || (await navigator.serviceWorker.ready);
-      await reg.showNotification(title, { body, tag: "gm-" + r.key, icon: "/static/icons/potted-plant.svg" });
-    } catch (e) {
-      try { new Notification(title, { body }); } catch (e2) { /* not supported */ }
-    }
+      const reg = await navigator.serviceWorker.ready;
+      await reg.showNotification(`${r.icon} ${r.title}`, {
+        body: `Time to care for your ${r.plant}`,
+        tag: "gm-" + r.key,
+        renotify: true,
+        requireInteraction: true,
+        vibrate: [300, 100, 300, 100, 600],
+        icon: "/static/icons/potted-plant.svg",
+        badge: "/static/icons/potted-plant.svg",
+      });
+    } catch (e) { /* not supported */ }
+  }
+
+  // Refresh the page content in place (no reload, so sound stays allowed)
+  async function refreshContent() {
+    try {
+      const res = await fetch(location.href, { credentials: "same-origin" });
+      const html = new DOMParser().parseFromString(await res.text(), "text/html");
+      const fresh = html.querySelector("main.main"), current = document.querySelector("main.main");
+      if (fresh && current) { current.innerHTML = fresh.innerHTML; renderStatus(); }
+    } catch (e) { /* keep the old content */ }
   }
 
   async function check() {
@@ -182,49 +217,81 @@ document.querySelectorAll("form[data-confirm]").forEach((form) => {
       const res = await fetch(url, { credentials: "same-origin" });
       if (!res.ok) return;
       const data = await res.json();
-      let fresh = [];
-      for (const r of data.due) {
-        if (shown.has(r.key)) continue;
-        shown.add(r.key);
-        fresh.push(r);
-        await notify(r);
-      }
+      const fresh = data.due.filter((r) => !shown.has(r.key));
+      if (!fresh.length) return;
+      fresh.forEach((r) => shown.add(r.key));
       localStorage.setItem("gm-shown", JSON.stringify([...shown].slice(-200)));
-      // On the reminders list and home page, reload so the reminder moves to "Due now".
-      if (fresh.length && /^\/(reminders\/|dashboard\/)$/.test(location.pathname)) {
-        sessionStorage.setItem("gm-toast", JSON.stringify(fresh.map((r) => `${r.icon} ${r.title}: Time to care for your ${r.plant}.`)));
-        setTimeout(() => location.reload(), 1500);
-      }
+      showModal(fresh);
+      if (!beep() && soundHint) soundHint.hidden = false;
+      if (navigator.vibrate) navigator.vibrate([300, 100, 300]);
+      for (const r of fresh) await systemNotification(r);
+      if (onReminderPage) refreshContent();
     } catch (e) { /* offline */ }
   }
 
-  // Notification status + "Enable" button (on pages that have them)
-  const btn = document.getElementById("enable-notifications");
-  const statusEl = document.getElementById("notification-status");
+  // ---- Web Push: lets the server notify this device even when the site is closed ----
+  function csrfToken() {
+    const m = document.cookie.match(/(?:^|; )csrftoken=([^;]+)/);
+    return m ? decodeURIComponent(m[1]) : "";
+  }
+  function urlBase64ToUint8Array(base64) {
+    const padding = "=".repeat((4 - (base64.length % 4)) % 4);
+    const raw = atob((base64 + padding).replace(/-/g, "+").replace(/_/g, "/"));
+    return Uint8Array.from([...raw].map((c) => c.charCodeAt(0)));
+  }
+  async function subscribePush() {
+    if (!canNotify || !("PushManager" in window) || Notification.permission !== "granted") return false;
+    try {
+      const info = await (await fetch("/reminders/push/key/", { credentials: "same-origin" })).json();
+      if (!info.enabled) return false;
+      const reg = await navigator.serviceWorker.ready;
+      let sub = await reg.pushManager.getSubscription();
+      if (!sub) {
+        sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: urlBase64ToUint8Array(info.publicKey) });
+      }
+      const res = await fetch("/reminders/push/subscribe/", {
+        method: "POST", credentials: "same-origin",
+        headers: { "Content-Type": "application/json", "X-CSRFToken": csrfToken() },
+        body: JSON.stringify(sub.toJSON()),
+      });
+      return res.ok;
+    } catch (e) {
+      console.warn("Push subscription failed", e);
+      return false;
+    }
+  }
+
+  // ---- Notification status + "Enable notifications" button ----
   function renderStatus() {
     const perm = canNotify ? Notification.permission : "unsupported";
-    if (btn) btn.hidden = perm !== "default";
+    document.querySelectorAll("#enable-notifications").forEach((b) => (b.hidden = perm !== "default"));
+    const statusEl = document.getElementById("notification-status");
     if (!statusEl) return;
     statusEl.dataset.state = perm;
     statusEl.textContent = {
-      granted: "🔔 Notifications are on. You'll get an alert when a reminder is due, as long as GreenMind is open in a browser tab (it can be in the background).",
-      default: "🔕 Notifications are off. Click 'Enable notifications' to get an alert when a reminder is due.",
-      denied: "🔕 Notifications are blocked for this site. Allow them from the lock icon in the address bar, then reload. You will still see due reminders here and on the home page.",
-      unsupported: "This browser can't show notifications here. Due reminders still appear on this page and on the home page.",
+      granted: "🔔 Notifications are on for this device. You'll get a notification when a reminder is due, even when GreenMind is closed. While the site is open you'll also get a popup and a sound.",
+      default: "🔕 Notifications are off. Tap 'Enable notifications' to get alerts on this device.",
+      denied: "🔕 Notifications are blocked for this site. Tap the lock icon in the address bar → Permissions → Notifications → Allow, then reload. You'll still get the popup and sound while this page is open.",
+      unsupported: "This browser can't show notifications here (they need https). You'll still get the popup and sound while this page is open.",
     }[perm];
   }
-  if (btn) {
-    btn.addEventListener("click", async () => {
-      await Notification.requestPermission();
-      renderStatus();
-      check();
-    });
-  }
+
+  document.addEventListener("click", async (e) => {
+    if (!e.target.closest("#enable-notifications")) return;
+    const result = await Notification.requestPermission();
+    renderStatus();
+    if (result === "granted") {
+      subscribePush();
+      try {
+        const reg = await navigator.serviceWorker.ready;
+        reg.showNotification("🔔 GreenMind notifications are on", { body: "You'll be alerted when a plant reminder is due.", tag: "gm-test", icon: "/static/icons/potted-plant.svg" });
+      } catch (err) { /* ignore */ }
+    }
+    check();
+  });
+
   renderStatus();
-  // Show the alert again after the automatic reload
-  const pending = JSON.parse(sessionStorage.getItem("gm-toast") || "[]");
-  sessionStorage.removeItem("gm-toast");
-  pending.forEach(toast);
+  subscribePush(); // keep this device registered (does nothing until notifications are allowed)
   check();
   setInterval(check, 30 * 1000);
   document.addEventListener("visibilitychange", () => { if (!document.hidden) check(); });

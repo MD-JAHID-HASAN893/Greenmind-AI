@@ -43,6 +43,24 @@ SERVICE_WORKER_JS = """
 // GreenMind AI service worker: shows reminder notifications (also on Android).
 self.addEventListener("install", () => self.skipWaiting());
 self.addEventListener("activate", (event) => event.waitUntil(self.clients.claim()));
+// Web Push from the server: arrives even when GreenMind is closed.
+self.addEventListener("push", (event) => {
+  let data = {};
+  try { data = event.data ? event.data.json() : {}; } catch (e) { data = { body: event.data && event.data.text() }; }
+  event.waitUntil(
+    self.registration.showNotification(data.title || "GreenMind reminder", {
+      body: data.body || "A plant reminder is due.",
+      tag: data.tag || "gm-push",
+      renotify: true,
+      requireInteraction: true,
+      vibrate: [300, 100, 300, 100, 600],
+      icon: "/static/icons/potted-plant.svg",
+      badge: "/static/icons/potted-plant.svg",
+      data: { url: data.url || "/reminders/" },
+    })
+  );
+});
+
 self.addEventListener("notificationclick", (event) => {
   event.notification.close();
   event.waitUntil(

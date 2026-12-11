@@ -25,5 +25,5 @@
   <ul class="list">{% for r in completed %}{% include "reminders/_item.html" %}{% endfor %}</ul>
 </div>
 {% endif %}
-<p class="muted small">{% get_current_timezone as TZ %}Times are in your time zone ({{ TZ }}). Reminders are checked every 30 seconds while GreenMind is open in a browser tab. If the site is closed, you'll see missed reminders under "Due now" the next time you open it.</p>
+<p class="muted small">{% get_current_timezone as TZ %}Times are in your time zone ({{ TZ }}). With notifications on, you're alerted on this device even when the site is closed (it can arrive up to a few minutes late). Missed reminders also appear under "Due now".</p>
 {% endblock %}

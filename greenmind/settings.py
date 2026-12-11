@@ -166,6 +166,17 @@ GEMINI_RETRIES_PER_MODEL = int(os.environ.get("GEMINI_RETRIES_PER_MODEL", "2"))
 GEMINI_API_VERSION = os.environ.get("GEMINI_API_VERSION", "v1beta")
 
 # ------------------------------------------------------------
+# Web Push (reminder notifications when the site is closed)
+# Generate keys with:  python manage.py generate_vapid_keys
+# ------------------------------------------------------------
+
+VAPID_PUBLIC_KEY = os.environ.get("VAPID_PUBLIC_KEY", "").strip()
+VAPID_PRIVATE_KEY = os.environ.get("VAPID_PRIVATE_KEY", "").strip()
+VAPID_SUBJECT = os.environ.get("VAPID_SUBJECT", "mailto:admin@example.com").strip()
+# Secret token for the URL an external scheduler (cron-job.org) calls every few minutes
+CRON_SECRET = os.environ.get("CRON_SECRET", "").strip()
+
+# ------------------------------------------------------------
 # Security (production)
 # ------------------------------------------------------------
 
