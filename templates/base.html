@@ -7,6 +7,10 @@
   <meta name="description" content="GreenMind AI: identify plants, detect diseases and get personalized plant-care advice with AI.">
   <meta name="theme-color" content="#2e7d32">
   <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🌿</text></svg>">
+  <script>
+    // Apply the saved theme before the page paints (no white flash).
+    try { var t = localStorage.getItem("gm-theme"); if (t === "dark" || t === "light") document.documentElement.dataset.theme = t; } catch (e) {}
+  </script>
   <link rel="stylesheet" href="{% static 'css/app.css' %}">
   {% block head %}{% endblock %}
 </head>

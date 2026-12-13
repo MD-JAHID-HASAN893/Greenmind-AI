@@ -92,6 +92,14 @@ class GreenMindTests(TestCase):
         self.user.profile.refresh_from_db()
         self.assertEqual(self.user.profile.avatar, "")
 
+    def test_profile_has_theme_switch(self):
+        r = self.client.get(reverse("accounts:profile"))
+        self.assertContains(r, "data-theme-switch")
+        for value in ("light", "dark", "system"):
+            self.assertContains(r, f'data-theme-value="{value}"')
+        # The saved theme is applied in <head> before the stylesheet loads
+        self.assertContains(r, 'localStorage.getItem("gm-theme")')
+
     # ---- AI features (mocked) ------------------------------------------
     def test_identify_saves_result(self):
         fake = ai.IdentifyResult(plant_name="Money Plant", scientific_name="Epipremnum aureum", confidence=91,

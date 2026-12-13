@@ -35,6 +35,14 @@
   </div>
   <div class="card stack">
     <h2>Account</h2>
+    <div>
+      <div class="small muted" id="theme-label" style="margin-bottom:.35rem">Appearance</div>
+      <div class="theme-switch" role="group" aria-labelledby="theme-label" data-theme-switch>
+        <button type="button" data-theme-value="light" aria-pressed="false">☀️ Light</button>
+        <button type="button" data-theme-value="dark" aria-pressed="false">🌙 Dark</button>
+        <button type="button" data-theme-value="system" aria-pressed="false">💻 System</button>
+      </div>
+    </div>
     <a class="btn btn-ghost btn-block" href="{% url 'accounts:password' %}">🔑 Change password</a>
     <a class="btn btn-ghost btn-block" href="{% url 'support:tickets' %}"><img class="ic" src="{% static 'icons/ring-buoy.svg' %}" alt=""> Help &amp; support</a>
     <a class="btn btn-ghost btn-block" href="{% url 'core:about' %}">ℹ️ About GreenMind AI</a>

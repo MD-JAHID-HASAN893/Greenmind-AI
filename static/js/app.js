@@ -310,3 +310,34 @@ document.querySelectorAll("[data-avatar-field]").forEach((field) => {
     img.src = URL.createObjectURL(file);
   });
 });
+
+// Theme switch: Light / Dark / System, saved in this browser
+(function () {
+  const root = document.documentElement;
+  const meta = document.querySelector('meta[name="theme-color"]');
+  const dark = window.matchMedia("(prefers-color-scheme: dark)");
+  const saved = () => { try { return localStorage.getItem("gm-theme") || "system"; } catch (e) { return "system"; } };
+
+  function apply(choice) {
+    if (choice === "dark" || choice === "light") root.dataset.theme = choice;
+    else delete root.dataset.theme;
+    const isDark = choice === "dark" || (choice === "system" && dark.matches);
+    if (meta) meta.content = isDark ? "#151c17" : "#2e7d32";
+    document.querySelectorAll("[data-theme-switch] button").forEach((b) => {
+      b.setAttribute("aria-pressed", String(b.dataset.themeValue === choice));
+    });
+  }
+
+  document.querySelectorAll("[data-theme-switch] button").forEach((b) => {
+    b.addEventListener("click", () => {
+      const choice = b.dataset.themeValue;
+      try {
+        if (choice === "system") localStorage.removeItem("gm-theme");
+        else localStorage.setItem("gm-theme", choice);
+      } catch (e) {}
+      apply(choice);
+    });
+  });
+  dark.addEventListener("change", () => apply(saved()));
+  apply(saved());
+})();
