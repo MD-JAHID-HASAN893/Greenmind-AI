@@ -15,6 +15,9 @@ class Profile(models.Model):
     location = models.CharField(max_length=120, blank=True)
     bio = models.TextField(blank=True, max_length=500)
     experience = models.CharField(max_length=20, choices=Experience.choices, default=Experience.BEGINNER)
+    # Small square JPEG stored as a data: URL, so it survives on hosts
+    # without a persistent disk (same approach as plant thumbnails).
+    avatar = models.TextField(blank=True, default="")
     created_at = models.DateTimeField(auto_now_add=True)
 
     def __str__(self):

@@ -63,6 +63,35 @@ class GreenMindTests(TestCase):
             with self.subTest(name=name):
                 self.assertEqual(self.client.get(reverse(name)).status_code, 200)
 
+    def test_profile_picture_upload_and_remove(self):
+        url = reverse("accounts:profile")
+        base = {"u-first_name": "Jahid", "u-email": "jahid@example.com", "p-experience": "beginner"}
+        big = io.BytesIO()
+        Image.new("RGB", (800, 400), (200, 50, 50)).save(big, format="JPEG")
+        r = self.client.post(url, {**base, "a-photo": SimpleUploadedFile("me.jpg", big.getvalue(), content_type="image/jpeg")})
+        self.assertRedirects(r, url)
+        self.user.profile.refresh_from_db()
+        avatar = self.user.profile.avatar
+        self.assertTrue(avatar.startswith("data:image/jpeg;base64,"))
+        import base64
+        with Image.open(io.BytesIO(base64.b64decode(avatar.split(",", 1)[1]))) as img:
+            self.assertEqual(img.size, (256, 256))
+        self.assertContains(self.client.get(url), avatar[:60])
+
+        # Saving other fields without a new photo keeps the picture
+        self.client.post(url, {**base, "p-location": "Dhaka"})
+        self.user.profile.refresh_from_db()
+        self.assertEqual(self.user.profile.avatar, avatar)
+
+        r = self.client.post(url, {**base, "a-photo": SimpleUploadedFile("x.png", b"not an image", content_type="image/png")})
+        self.assertEqual(r.status_code, 200)
+        self.user.profile.refresh_from_db()
+        self.assertEqual(self.user.profile.avatar, avatar)
+
+        self.client.post(url, {**base, "a-remove": "on"})
+        self.user.profile.refresh_from_db()
+        self.assertEqual(self.user.profile.avatar, "")
+
     # ---- AI features (mocked) ------------------------------------------
     def test_identify_saves_result(self):
         fake = ai.IdentifyResult(plant_name="Money Plant", scientific_name="Epipremnum aureum", confidence=91,

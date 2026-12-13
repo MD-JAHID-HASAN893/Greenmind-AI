@@ -38,7 +38,7 @@
   </aside>
   <header class="topbar">
     <a class="brand" href="{% url 'core:dashboard' %}"><span class="logo">🌿</span> GreenMind AI</a>
-    <a href="{% url 'accounts:profile' %}" class="btn btn-ghost btn-sm">👤</a>
+    <a href="{% url 'accounts:profile' %}" class="topbar-avatar" aria-label="Profile">{% include "partials/avatar.html" with u=user size="sm" %}</a>
   </header>
   <main class="main">
     {% include "partials/messages.html" %}

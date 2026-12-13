@@ -57,3 +57,13 @@ def make_thumbnail_data_url(data: bytes, max_side: int = 480) -> str:
         out = io.BytesIO()
         img.save(out, format="JPEG", quality=78)
     return "data:image/jpeg;base64," + base64.b64encode(out.getvalue()).decode("ascii")
+
+
+def make_avatar_data_url(data: bytes, size: int = 256) -> str:
+    """Center-cropped square JPEG avatar as a data: URL."""
+    with Image.open(io.BytesIO(data)) as img:
+        img = ImageOps.exif_transpose(img).convert("RGB")
+        img = ImageOps.fit(img, (size, size), method=Image.LANCZOS)
+        out = io.BytesIO()
+        img.save(out, format="JPEG", quality=82)
+    return "data:image/jpeg;base64," + base64.b64encode(out.getvalue()).decode("ascii")

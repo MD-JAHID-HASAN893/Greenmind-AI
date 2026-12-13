@@ -2,7 +2,10 @@
 {% load static %}
 {% block title %}Profile{% endblock %}
 {% block content %}
-<div class="page-head"><div><h1>👤 {{ user.get_full_name|default:user.username }}</h1><p class="muted">@{{ user.username }} · joined {{ user.date_joined|date:"M Y" }}</p></div></div>
+<div class="page-head profile-head">
+  {% include "partials/avatar.html" with u=user size="lg" %}
+  <div><h1>{{ user.get_full_name|default:user.username }}</h1><p class="muted">@{{ user.username }} · joined {{ user.date_joined|date:"M Y" }}</p></div>
+</div>
 <div class="grid grid-4" style="margin-bottom:1rem">
   <div class="card stat"><div class="num">{{ stats.identifications }}</div><div class="muted small">Plants identified</div></div>
   <div class="card stat"><div class="num">{{ stats.scans }}</div><div class="muted small">Health scans</div></div>
@@ -12,7 +15,19 @@
 <div class="grid grid-2">
   <div class="card">
     <h2>Edit profile</h2>
-    <form method="post" class="form">{% csrf_token %}
+    <form method="post" class="form" enctype="multipart/form-data">{% csrf_token %}
+      <div class="avatar-field" data-avatar-field>
+        {% include "partials/avatar.html" with u=user size="md" %}
+        <div>
+          <label for="{{ avatar_form.photo.id_for_label }}">{{ avatar_form.photo.label }}</label>
+          <input type="file" name="{{ avatar_form.photo.html_name }}" id="{{ avatar_form.photo.id_for_label }}" accept="image/*">
+          <span class="helptext">{{ avatar_form.photo.help_text }}</span>
+          {{ avatar_form.photo.errors }}
+          {% if profile.avatar %}
+          <label class="check small">{{ avatar_form.remove }} {{ avatar_form.remove.label }}</label>
+          {% endif %}
+        </div>
+      </div>
       {{ user_form }}
       {{ profile_form }}
       <button class="btn">Save changes</button>

@@ -2,6 +2,8 @@ from django import forms
 from django.contrib.auth import get_user_model
 from django.contrib.auth.forms import AuthenticationForm, UserCreationForm
 
+from core.images import InvalidImage, make_avatar_data_url, read_upload
+
 from .models import Profile
 
 User = get_user_model()
@@ -46,3 +48,35 @@ class ProfileForm(forms.ModelForm):
         model = Profile
         fields = ("phone", "location", "experience", "bio")
         widgets = {"bio": forms.Textarea(attrs={"rows": 3})}
+
+
+class AvatarForm(forms.Form):
+    photo = forms.ImageField(
+        label="Profile picture",
+        required=False,
+        widget=forms.ClearableFileInput(attrs={"accept": "image/*"}),
+        help_text="JPG, PNG or WEBP. It will be cropped to a square.",
+    )
+    remove = forms.BooleanField(label="Remove current picture", required=False)
+
+    def clean_photo(self):
+        photo = self.cleaned_data.get("photo")
+        if not photo:
+            return None
+        photo.seek(0)
+        try:
+            data, _ = read_upload(photo)
+        except InvalidImage as exc:
+            raise forms.ValidationError(str(exc).replace("plant photo", "photo"))
+        return make_avatar_data_url(data)
+
+    def apply(self, profile):
+        """Update profile.avatar. Returns True if something changed."""
+        if self.cleaned_data.get("photo"):
+            profile.avatar = self.cleaned_data["photo"]
+        elif self.cleaned_data.get("remove"):
+            profile.avatar = ""
+        else:
+            return False
+        profile.save(update_fields=["avatar"])
+        return True

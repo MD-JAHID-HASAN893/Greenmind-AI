@@ -10,6 +10,7 @@ User = get_user_model()
 class ProfileInline(admin.StackedInline):
     model = Profile
     can_delete = False
+    exclude = ("avatar",)  # base64 image data, not useful to edit by hand
 
 
 admin.site.unregister(User)

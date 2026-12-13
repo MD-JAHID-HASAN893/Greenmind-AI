@@ -1,0 +1,1 @@
+{% with avatar=u.profile.avatar %}<span class="avatar avatar-{{ size|default:'sm' }}">{% if avatar %}<img src="{{ avatar }}" alt="{{ u.get_full_name|default:u.username }}">{% else %}{{ u.get_full_name|default:u.username|slice:":1"|upper }}{% endif %}</span>{% endwith %}

@@ -296,3 +296,17 @@ document.addEventListener("submit", (e) => {
   setInterval(check, 30 * 1000);
   document.addEventListener("visibilitychange", () => { if (!document.hidden) check(); });
 })();
+
+// Profile picture: show the chosen photo before saving
+document.querySelectorAll("[data-avatar-field]").forEach((field) => {
+  const input = field.querySelector("input[type=file]");
+  const avatar = field.querySelector(".avatar");
+  if (!input || !avatar) return;
+  input.addEventListener("change", () => {
+    const file = input.files && input.files[0];
+    if (!file || !file.type.startsWith("image/")) return;
+    let img = avatar.querySelector("img");
+    if (!img) { avatar.textContent = ""; img = document.createElement("img"); img.alt = ""; avatar.appendChild(img); }
+    img.src = URL.createObjectURL(file);
+  });
+});

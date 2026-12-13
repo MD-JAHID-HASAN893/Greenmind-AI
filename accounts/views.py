@@ -9,7 +9,7 @@ from chatbot.models import ChatMessage
 from plants.models import CareReport, DiseaseScan, Identification
 from reminders.models import Reminder
 
-from .forms import LoginForm, ProfileForm, RegisterForm, UserForm
+from .forms import AvatarForm, LoginForm, ProfileForm, RegisterForm, UserForm
 from .models import Profile
 
 
@@ -36,9 +36,16 @@ def profile(request):
     profile_obj, _ = Profile.objects.get_or_create(user=request.user)
     user_form = UserForm(request.POST or None, instance=request.user, prefix="u")
     profile_form = ProfileForm(request.POST or None, instance=profile_obj, prefix="p")
-    if request.method == "POST" and user_form.is_valid() and profile_form.is_valid():
+    avatar_form = AvatarForm(request.POST or None, request.FILES or None, prefix="a")
+    if (
+        request.method == "POST"
+        and user_form.is_valid()
+        and profile_form.is_valid()
+        and avatar_form.is_valid()
+    ):
         user_form.save()
-        profile_form.save()
+        profile_obj = profile_form.save()
+        avatar_form.apply(profile_obj)
         messages.success(request, "Profile updated.")
         return redirect("accounts:profile")
 
@@ -52,7 +59,7 @@ def profile(request):
     return render(
         request,
         "accounts/profile.html",
-        {"user_form": user_form, "profile_form": profile_form, "stats": stats},
+        {"user_form": user_form, "profile_form": profile_form, "avatar_form": avatar_form, "profile": profile_obj, "stats": stats},
     )
 
 
