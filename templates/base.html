@@ -31,6 +31,7 @@
       <a href="{% url 'plants:history' %}" class="{% if url_name == 'history' %}active{% endif %}">🕘 History</a>
       <div class="section">Account</div>
       <a href="{% url 'accounts:profile' %}" class="{% if ns == 'accounts' %}active{% endif %}">👤 Profile</a>
+      <button type="button" class="nav-btn" data-theme-toggle><span data-theme-icon>🌙</span> <span data-theme-text>Dark mode</span></button>
       <a href="{% url 'support:announcements' %}" class="{% if url_name == 'announcements' %}active{% endif %}">📢 Announcements</a>
       <a href="{% url 'support:feedback' %}" class="{% if url_name == 'feedback' %}active{% endif %}">⭐ Feedback</a>
       <a href="{% url 'support:tickets' %}" class="{% if 'ticket' in url_name %}active{% endif %}"><img class="ic" src="{% static 'icons/ring-buoy.svg' %}" alt=""> Help &amp; support</a>
@@ -42,7 +43,10 @@
   </aside>
   <header class="topbar">
     <a class="brand" href="{% url 'core:dashboard' %}"><span class="logo">🌿</span> GreenMind AI</a>
-    <a href="{% url 'accounts:profile' %}" class="topbar-avatar" aria-label="Profile">{% include "partials/avatar.html" with u=user size="sm" %}</a>
+    <div class="topbar-actions">
+      <button type="button" class="btn btn-ghost btn-sm" data-theme-toggle aria-label="Dark mode"><span data-theme-icon>🌙</span></button>
+      <a href="{% url 'accounts:profile' %}" class="topbar-avatar" aria-label="Profile">{% include "partials/avatar.html" with u=user size="sm" %}</a>
+    </div>
   </header>
   <main class="main">
     {% include "partials/messages.html" %}

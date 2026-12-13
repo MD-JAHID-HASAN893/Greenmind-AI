@@ -326,17 +326,32 @@ document.querySelectorAll("[data-avatar-field]").forEach((field) => {
     document.querySelectorAll("[data-theme-switch] button").forEach((b) => {
       b.setAttribute("aria-pressed", String(b.dataset.themeValue === choice));
     });
+    // Quick toggle buttons (sidebar + mobile top bar) offer the opposite theme
+    document.querySelectorAll("[data-theme-icon]").forEach((el) => { el.textContent = isDark ? "☀️" : "🌙"; });
+    document.querySelectorAll("[data-theme-text]").forEach((el) => { el.textContent = isDark ? "Light mode" : "Dark mode"; });
+    document.querySelectorAll("[data-theme-toggle]").forEach((b) => {
+      b.setAttribute("aria-label", isDark ? "Light mode" : "Dark mode");
+    });
   }
 
-  document.querySelectorAll("[data-theme-switch] button").forEach((b) => {
+  function save(choice) {
+    try {
+      if (choice === "system") localStorage.removeItem("gm-theme");
+      else localStorage.setItem("gm-theme", choice);
+    } catch (e) {}
+    apply(choice);
+  }
+
+  document.querySelectorAll("[data-theme-toggle]").forEach((b) => {
     b.addEventListener("click", () => {
-      const choice = b.dataset.themeValue;
-      try {
-        if (choice === "system") localStorage.removeItem("gm-theme");
-        else localStorage.setItem("gm-theme", choice);
-      } catch (e) {}
-      apply(choice);
+      const current = saved();
+      const isDark = current === "dark" || (current === "system" && dark.matches);
+      save(isDark ? "light" : "dark");
     });
+  });
+
+  document.querySelectorAll("[data-theme-switch] button").forEach((b) => {
+    b.addEventListener("click", () => save(b.dataset.themeValue));
   });
   dark.addEventListener("change", () => apply(saved()));
   apply(saved());

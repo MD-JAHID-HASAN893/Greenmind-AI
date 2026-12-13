@@ -99,6 +99,8 @@ class GreenMindTests(TestCase):
             self.assertContains(r, f'data-theme-value="{value}"')
         # The saved theme is applied in <head> before the stylesheet loads
         self.assertContains(r, 'localStorage.getItem("gm-theme")')
+        # Quick dark mode button on every page (sidebar + mobile top bar)
+        self.assertContains(self.client.get(reverse("core:dashboard")), "data-theme-toggle", count=2)
 
     # ---- AI features (mocked) ------------------------------------------
     def test_identify_saves_result(self):
